@@ -1,0 +1,267 @@
+!cpu 6510
+; File "ic": schermata AmigaDOS e caricatore iniziale.
+; Il blocco $09d7-$0aa2 viene copiato a $0334 ed eseguito li'.
+
+* = $0801
+
+    !byte $0b,$08,$0a,$00,$9e,$32,$30,$36,$31,$00,$00,$00 ; $0801
+L_080d
+    jmp L_0840                          ; $080d  4c 40 08
+    !byte $36,$08,$9d,$33                                              ; $0810
+L_0814
+    slo ($ca,x)                         ; $0814  03 ca  (mai eseguito)
+    bne L_080d+2                        ; $0816  d0 f7  (mai eseguito)
+    lda #$01                            ; $0818  a9 01  (mai eseguito)
+    ldx #$08                            ; $081a  a2 08  (mai eseguito)
+    ldy #$01                            ; $081c  a0 01  (mai eseguito)
+    jsr $ffba                           ; $081e  20 ba ff  (mai eseguito)
+    lda #$05                            ; $0821  a9 05  (mai eseguito)
+    ldx #$32                            ; $0823  a2 32  (mai eseguito)
+    ldy #$08                            ; $0825  a0 08  (mai eseguito)
+    jsr $ffbd                           ; $0827  20 bd ff  (mai eseguito)
+    lda #$00                            ; $082a  a9 00  (mai eseguito)
+    jsr $ffd5                           ; $082c  20 d5 ff  (mai eseguito)
+    jmp $2d70                           ; $082f  4c 70 2d  (mai eseguito)
+    !byte $4b,$49,$4e,$53,$54,$a2,$00,$8e,$94,$03,$bd,$95,$03,$8d ; $0832
+L_0840
+    sei                                 ; $0840  78
+    lda $01                             ; $0841  a5 01
+    pha                                 ; $0843  48
+    lda #$34                            ; $0844  a9 34
+    sta $01                             ; $0846  85 01
+    lda #$a3                            ; $0848  a9 a3
+    sta $fb                             ; $084a  85 fb
+    lda #$0a                            ; $084c  a9 0a
+    sta $fc                             ; $084e  85 fc
+    lda #$00                            ; $0850  a9 00
+    sta $fd                             ; $0852  85 fd
+    lda #$d0                            ; $0854  a9 d0
+    sta $fe                             ; $0856  85 fe
+    ldy #$00                            ; $0858  a0 00
+L_085a
+    jsr L_087d                          ; $085a  20 7d 08
+    cmp #$00                            ; $085d  c9 00
+    beq L_088f                          ; $085f  f0 2e
+    bmi L_086f                          ; $0861  30 0c
+    tax                                 ; $0863  aa
+L_0864
+    jsr L_087d                          ; $0864  20 7d 08
+    jsr L_0886                          ; $0867  20 86 08
+    dex                                 ; $086a  ca
+    bne L_0864                          ; $086b  d0 f7
+    beq L_085a                          ; $086d  f0 eb
+L_086f
+    and #$7f                            ; $086f  29 7f
+    tax                                 ; $0871  aa
+    jsr L_087d                          ; $0872  20 7d 08
+L_0875
+    jsr L_0886                          ; $0875  20 86 08
+    dex                                 ; $0878  ca
+    bne L_0875                          ; $0879  d0 fa
+    beq L_085a                          ; $087b  f0 dd
+L_087d
+    lda ($fb),y                         ; $087d  b1 fb
+    inc $fb                             ; $087f  e6 fb
+    bne L_0885                          ; $0881  d0 02
+    inc $fc                             ; $0883  e6 fc
+L_0885
+    rts                                 ; $0885  60
+L_0886
+    sta ($fd),y                         ; $0886  91 fd
+    inc $fd                             ; $0888  e6 fd
+    bne L_088e                          ; $088a  d0 02
+    inc $fe                             ; $088c  e6 fe
+L_088e
+    rts                                 ; $088e  60
+L_088f
+    pla                                 ; $088f  68
+    sta $01                             ; $0890  85 01
+    lda #$01                            ; $0892  a9 01
+    ldx #$00                            ; $0894  a2 00
+L_0896
+    sta $d800,x                         ; $0896  9d 00 d8
+    sta $d900,x                         ; $0899  9d 00 d9
+    sta $da00,x                         ; $089c  9d 00 da
+    sta $db00,x                         ; $089f  9d 00 db
+    inx                                 ; $08a2  e8
+    bne L_0896                          ; $08a3  d0 f1
+    lda #$01                            ; $08a5  a9 01
+    sta $0286                           ; $08a7  8d 86 02
+    lda #$06                            ; $08aa  a9 06
+    sta $d020                           ; $08ac  8d 20 d0
+    sta $d021                           ; $08af  8d 21 d0
+    lda $dd00                           ; $08b2  ad 00 dd
+    and #$fc                            ; $08b5  29 fc
+    sta $dd00                           ; $08b7  8d 00 dd
+    lda #$46                            ; $08ba  a9 46
+    sta $d018                           ; $08bc  8d 18 d0
+    lda #$1b                            ; $08bf  a9 1b
+    sta $d011                           ; $08c1  8d 11 d0
+    lda #$08                            ; $08c4  a9 08
+    sta $d016                           ; $08c6  8d 16 d0
+    lda #$00                            ; $08c9  a9 00
+    sta $d015                           ; $08cb  8d 15 d0
+    ldx #$00                            ; $08ce  a2 00
+L_08d0
+    lda L_09d7,x                        ; $08d0  bd d7 09
+    sta $0334,x                         ; $08d3  9d 34 03
+    inx                                 ; $08d6  e8
+    cpx #$cc                            ; $08d7  e0 cc
+    bne L_08d0                          ; $08d9  d0 f5
+    lda $0314                           ; $08db  ad 14 03
+    sta L_0972+1                        ; $08de  8d 73 09
+    lda $0315                           ; $08e1  ad 15 03
+    sta L_0972+2                        ; $08e4  8d 74 09
+    lda #$28                            ; $08e7  a9 28
+    sta $0314                           ; $08e9  8d 14 03
+    lda #$09                            ; $08ec  a9 09
+    sta $0315                           ; $08ee  8d 15 03
+    lda #$00                            ; $08f1  a9 00
+    sta $ae                             ; $08f3  85 ae
+    sta $af                             ; $08f5  85 af
+    cli                                 ; $08f7  58
+    lda #$01                            ; $08f8  a9 01
+    ldx #$08                            ; $08fa  a2 08
+    ldy #$01                            ; $08fc  a0 01
+    jsr $ffba                           ; $08fe  20 ba ff
+    lda #$05                            ; $0901  a9 05
+    ldx #$32                            ; $0903  a2 32
+    ldy #$08                            ; $0905  a0 08
+    jsr $ffbd                           ; $0907  20 bd ff
+    lda #$00                            ; $090a  a9 00
+    jsr $ffd5                           ; $090c  20 d5 ff
+    bcs L_0922                          ; $090f  b0 11
+    sei                                 ; $0911  78
+    lda L_0972+1                        ; $0912  ad 73 09
+    sta $0314                           ; $0915  8d 14 03
+    lda L_0972+2                        ; $0918  ad 74 09
+    sta $0315                           ; $091b  8d 15 03
+    cli                                 ; $091e  58
+    jmp $2d70                           ; $091f  4c 70 2d
+L_0922
+    inc $d020                           ; $0922  ee 20 d0  (mai eseguito)
+    jmp L_0922                          ; $0925  4c 22 09  (mai eseguito)
+    inc $0975                           ; $0928  ee 75 09
+    lda $0975                           ; $092b  ad 75 09
+    and #$07                            ; $092e  29 07
+    bne L_0972                          ; $0930  d0 40
+    lda $01                             ; $0932  a5 01
+    pha                                 ; $0934  48
+    lda #$34                            ; $0935  a9 34
+    sta $01                             ; $0937  85 01
+    lda $0975                           ; $0939  ad 75 09
+    lsr                                 ; $093c  4a
+    lsr                                 ; $093d  4a
+    lsr                                 ; $093e  4a
+    and #$03                            ; $093f  29 03
+    tax                                 ; $0941  aa
+    lda $0976,x                         ; $0942  bd 76 09
+    sta $d342                           ; $0945  8d 42 d3
+    lda $af                             ; $0948  a5 af
+    cmp #$10                            ; $094a  c9 10
+    bcc L_096f                          ; $094c  90 21
+    cmp #$2f                            ; $094e  c9 2f
+    bcs L_096f                          ; $0950  b0 1d
+    sec                                 ; $0952  38
+    sbc #$10                            ; $0953  e9 10
+    tax                                 ; $0955  aa
+    lda $097a,x                         ; $0956  bd 7a 09
+    sta $d32f                           ; $0959  8d 2f d3
+    lda $0999,x                         ; $095c  bd 99 09
+    sta $d330                           ; $095f  8d 30 d3
+    ldy $09b8,x                         ; $0962  bc b8 09
+    beq L_096f                          ; $0965  f0 08
+    lda #$7f                            ; $0967  a9 7f
+L_0969
+    dey                                 ; $0969  88
+    sta $d374,y                         ; $096a  99 74 d3
+    bne L_0969                          ; $096d  d0 fa
+L_096f
+    pla                                 ; $096f  68
+    sta $01                             ; $0970  85 01
+L_0972
+    jmp $ea31                           ; $0972  4c 31 ea
+    !byte $00,$7c,$2f,$2d,$5c,$30,$30,$30,$30,$30,$30,$30,$30,$30,$30,$30 ; $0975
+    !byte $30,$30,$30,$30,$30,$30,$30,$30,$30,$30,$30,$30,$30,$30,$30,$31 ; $0985
+    !byte $31,$31,$31,$31,$30,$30,$31,$31,$32,$32,$32,$33,$33,$33,$34,$34 ; $0995
+    !byte $35,$35,$35,$36,$36,$36,$37,$37,$38,$38,$38,$39,$39,$39,$30,$30 ; $09a5
+    !byte $31,$31,$31,$00,$00,$00,$00,$01,$01,$01,$01,$01,$01,$01,$01,$02 ; $09b5
+    !byte $02,$02,$02,$02,$02,$02,$02,$03,$03,$03,$03,$03,$03,$03,$03,$04 ; $09c5
+    !byte $04,$04                                                          ; $09d5
+L_09d7
+    ldx #$00                            ; $09d7  a2 00
+L_09d9
+    stx $03c4                           ; $09d9  8e c4 03
+    jsr $03b3                           ; $09dc  20 b3 03
+    cpx #$0b                            ; $09df  e0 0b
+    beq L_09fa                          ; $09e1  f0 17
+    lda $03c5,x                         ; $09e3  bd c5 03
+    tax                                 ; $09e6  aa
+    ldy #$03                            ; $09e7  a0 03
+    jsr $0200                           ; $09e9  20 00 02
+    bcs L_09f4                          ; $09ec  b0 06
+    ldx $03c4                           ; $09ee  ae c4 03
+    inx                                 ; $09f1  e8
+    bne L_09d9                          ; $09f2  d0 e5
+L_09f4
+    inc $d020                           ; $09f4  ee 20 d0  (mai eseguito)
+    jmp $0351                           ; $09f7  4c 51 03  (mai eseguito)
+L_09fa
+    bit $d011                           ; $09fa  2c 11 d0
+    bpl L_09fa                          ; $09fd  10 fb
+L_09ff
+    bit $d011                           ; $09ff  2c 11 d0
+    bmi L_09ff                          ; $0a02  30 fb
+L_0a04
+    bit $d011                           ; $0a04  2c 11 d0
+    bpl L_0a04                          ; $0a07  10 fb
+    sei                                 ; $0a09  78
+    lda #$0b                            ; $0a0a  a9 0b
+    sta $d011                           ; $0a0c  8d 11 d0
+    lda $dd00                           ; $0a0f  ad 00 dd
+    ora #$03                            ; $0a12  09 03
+    sta $dd00                           ; $0a14  8d 00 dd
+    lda #$00                            ; $0a17  a9 00
+    sta $d020                           ; $0a19  8d 20 d0
+    sta $d021                           ; $0a1c  8d 21 d0
+    lda #$14                            ; $0a1f  a9 14
+    sta $d018                           ; $0a21  8d 18 d0
+    lda #$34                            ; $0a24  a9 34
+    sta $01                             ; $0a26  85 01
+    lda #$00                            ; $0a28  a9 00
+    ldy #$d0                            ; $0a2a  a0 d0
+    sty $0390                           ; $0a2c  8c 90 03
+    ldx #$00                            ; $0a2f  a2 00
+L_0a31
+    sta $d000,x                         ; $0a31  9d 00 d0
+    inx                                 ; $0a34  e8
+    bne L_0a31                          ; $0a35  d0 fa
+    iny                                 ; $0a37  c8
+    cpy #$e0                            ; $0a38  c0 e0
+    bne L_0a50                          ; $0a3a  d0 14
+    lda #$36                            ; $0a3c  a9 36
+    sta $01                             ; $0a3e  85 01
+L_0a40
+    bit $d011                           ; $0a40  2c 11 d0
+    bpl L_0a40                          ; $0a43  10 fb
+L_0a45
+    bit $d011                           ; $0a45  2c 11 d0
+    bmi L_0a45                          ; $0a48  30 fb
+    cld                                 ; $0a4a  d8
+    lda #$7f                            ; $0a4b  a9 7f
+    jmp L_0814                          ; $0a4d  4c 14 08
+L_0a50
+    sty $0390                           ; $0a50  8c 90 03
+    jmp $038e                           ; $0a53  4c 8e 03
+    php                                 ; $0a56  08
+    sei                                 ; $0a57  78
+    lda $01                             ; $0a58  a5 01
+    pha                                 ; $0a5a  48
+    lda #$34                            ; $0a5b  a9 34
+    sta $01                             ; $0a5d  85 01
+    jsr $d400                           ; $0a5f  20 00 d4
+    pla                                 ; $0a62  68
+    sta $01                             ; $0a63  85 01
+    plp                                 ; $0a65  28
+    rts                                 ; $0a66  60
+    !binary "dati/grezzi/ic_0a67_0efe.bin"    ; $0a67-$0efe, 1176 byte

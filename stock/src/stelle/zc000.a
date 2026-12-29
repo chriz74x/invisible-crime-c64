@@ -1,0 +1,24 @@
+; stelle: pezzi nella zona $c000-$cfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $c3b4
+
+star_irq5
+    pha                                 ; $c3b4  48
+    lda #$92                            ; $c3b5  a9 92
+    sec                                 ; $c3b7  38
+    sbc star_phase_4px                  ; $c3b8  ed 04 7f
+    bcs star_irq5_LC3BF                 ; $c3bb  b0 02
+    adc #$a0                            ; $c3bd  69 a0
+star_irq5_LC3BF
+    adc #$0b                            ; $c3bf  69 0b
+    asl                                 ; $c3c1  0a
+    sta vic_sprite7_x                   ; $c3c2  8d 0e d0
+    lda star_scroll_x_bits              ; $c3c5  ad 02 7f
+    ror                                 ; $c3c8  6a
+    sta vic_sprite_x_msb                ; $c3c9  8d 10 d0
+    lda star_upper_event_limit          ; $c3cc  ad 00 7f
+    cmp #$07                            ; $c3cf  c9 07
+    bcs star_irq5_avanti                ; $c3d1  mai preso: il vecchio ramo a $c3d6 non c'e' piu'
+star_irq5_avanti
+    jmp star_boundary                   ; $c3d3  4c 61 23

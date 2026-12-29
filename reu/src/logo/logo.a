@@ -1,0 +1,468 @@
+!zone logo
+; ============================================================================================
+; RIFLESSO DEI BOB NEL BORDO BASSO (solo versione REU): bob interi, a retino, col logo in viola dentro, precisi al pixel
+; Tre strati (strumenti/luce_logo.py): il fondo $d021 ha il colore dei bob; il logo viola sono due file da 7 sprite hires allargati,
+; sempre gli stessi; davanti a tutto c'e' il byte $7fff, che il VIC ripete nel bordo aperto: la REU lo riscrive a OGNI ciclo per
+; tutte le righe del riflesso, cosi' ogni colonna di 8 pixel ha il suo. A ogni immagine cambia solo quella maschera.
+;
+;   riga 243  logo_prep   registri degli sprite 0-6 e della REU (la fascia e il mondo hanno finito)
+;   riga 249  logo_blu    si apre il bordo, poi la riga blu (250)
+; Se c'e' qualcosa da riflettere (logo_ora):
+;   riga 254  logo_giro   parte il trasferimento, a cicli contati: la CPU e' ferma fino all'ultima riga accesa (al massimo 290).
+;             Se servono due file di sprite si sveglia un attimo a riga 273, cambia i puntatori e fa ripartire la REU
+;             poi parte il frame (che senza riflesso parte a riga 253)
+; Se non c'e' niente gli sprite restano spenti e il frame parte subito; a riga 270 logo_due rimette le quote.
+; Mentre il riflesso e' a schermo il frame non deve toccare $d018 ne' le Y: scrive in logo_d018 e logo_y.
+; ============================================================================================
+LOGO_RIGA = $f2
+LOGO_X   = $14                  ; come lo scroller: X = 20, 68, 116...
+LOGO_SCH  = $4c00               ; "schermi" che servono solo per i puntatori: prima fila ($4ff8-$4ffe)...
+LOGO_SCH2 = $4800               ; ...e seconda fila ($4bf8-$4bfe)
+LOGO_1   = $6c40                ; prima fila, 7 blocchi
+LOGO_2   = $4940                ; seconda fila
+
+* = $a100
+; ---------------------------------------------------------------- interrupt
+; dopo la fascia: tutto quello che si puo' preparare prima del bordo
+logo_prep
+        lda luce_ora+3
+        sta logo_ora                    ; vale per tutto il frame
+        bne +
+        jmp .niente
++
+!for .i,4,6 {
+        lda #<(LOGO_X+.i*48)
+        sta $d000+.i*2
+}
+        lda #252                        ; prima fila: righe 253-273, la prima coperta dal nero
+!for .i,0,6 { sta $d001+.i*2 }
+        ; A raster 243 il VIC puo' ancora mostrare la riga 20 del terzo
+        ; gruppo del mondo. Lascia X alta finche' il fascio supera il centro.
+        lda #$60
+        sta $d010
+        lda $d01d
+        ora #$7f
+        sta $d01d
+        lda $d01c
+        and #$80
+        sta $d01c
+        lda $d01b                       ; dietro alla maschera
+        ora #$7f
+        sta $d01b
+        lda #LOGO_VIOLA
+!for .i,0,6 { sta $d027+.i }
+!for .i,2,6 {                           ; il programma principale puo' essere a meta' di una copia
+        lda $df00+.i
+        sta z_reg+.i-2
+}
+        lda $df07
+        sta z_reg+5
+        lda #$ff                        ; sempre $7fff
+        sta $df02
+        lda #$7f
+        sta $df03
+        lda #$80                        ; indirizzo del C64 fermo
+        sta $df0a
+        lda luce_ora
+        sta $df04
+        lda luce_ora+1
+        sta $df05
+        lda luce_ora+2
+        sta $df06
+        lda luce_ora+4
+        sta $df07
+        lda luce_ora+5
+        sta $df08
+        bne .insieme
+.niente                                 ; niente riflesso: ma rombo e scroller contano su questi registri
+!for .i,0,6 {
+        lda #<(LOGO_X+.i*48)
+        sta $d000+.i*2
+}
+        lda $d010
+        and #$80
+        ora #$60
+        sta $d010
+        lda $d01d
+        ora #$7f
+        sta $d01d
+        lda $d01c
+        and #$80
+        sta $d01c
+        lda $d01b
+        and #$80
+        sta $d01b
+.insieme
+        lda $d015                       ; tutti e sette o nessuno: il giro ha bisogno di righe sempre lunghe uguali
+        and #$80
+        ldx logo_ora
+        beq +
+        lda #$7f
++       sta $d015
+        lda #$ff                        ; nel bordo aperto il VIC mostra questo byte: tutto pieno, cioe' nero. Cosi' sotto la
+        sta $7fff                       ; riga blu non conta quando $d021 torna nero, e gli sprite gli stanno davanti
+        lda logo_ora                    ; col riflesso le tinte del rombo si fanno dopo il giro
+        beq +
+        rts
++       jmp rombo_tempo
+
+; arma l'interrupt della riga 243: qui la stabilita' non serve, la riga blu aspetta la 249 da sola
+logo_arma
+        lda #LOGO_RIGA
+        sta $d012
+        lda #<logo_riga
+        sta $fffe
+        lda #>logo_riga
+        sta $ffff
+        rts
+logo_confine                            ; A = riga: la prima della fascia (interrupt stabile) o quella del logo
+        jsr rombo_prima                 ; C = 1: prima va tolto il rombo, ci torna rombo_giu
+        bcs ++
+        cmp #LOGO_RIGA
+        beq logo_arma
+        sta $d012
+        jmp raster_arm_original
+++      rts
+logo_riga
+        pha
+        txa
+        pha
+        tya
+        pha
+        jsr logo_prep
+        jsr logo_249
+        jmp raster_finish_low_path
+; strada della fascia bassa: li' si aspettava gia' la riga 249
+logo_riga_bassa
+-       lda $d012
+        cmp #$f1
+        bcc -
+        jmp logo_prep
+logo_249
+        lda logo_ora
+        bne logo_giro_249
+-       lda $d012
+        cmp #$f9
+        bcc -
+; inizio della riga 249
+logo_blu
+        lda #$13                        ; 24 righe: il bordo basso non si chiude
+        sta $d011
+        ldx #$07
+-       dex
+        bne -
+        nop
+        nop
+        lda #$06
+        sta $d021
+        ldx #14                         ; fino a riga 251 inoltrata
+-       dex
+        bne -
+        stx $d021
+        rts
+logo_giro_249
+-       lda $d012
+        cmp #$f9
+        bcc -
+        bne +
+        jmp logo_giro
++       lda #0                          ; troppo tardi: per questo frame niente riflesso
+        sta logo_ora
+        sta $d015
+        beq logo_blu
+
+; al posto di raster_restore_frame_irq dopo la riga blu: dopo il giro la riga 252 e' passata, il frame parte due righe dopo
+logo_frame
+        jsr raster_restore_frame_irq
+        lda logo_ora
+        beq +
+        ldx #$9b
+        lda $d012                       ; due righe dopo questa. Siamo oltre la 256, o gia' in cima al quadro dopo
+        clc
+        adc #2
+        bit $d011
+        bpl ++
+        cmp #<312
+        bcc +++
+        sbc #<312
+++      ldx #$1b
++++     pha
+        txa
+        and avvio_m                     ; schermo spento nei primi frame (avvio_reu.a)
+        sta $d011
+        pla
+        sta $d012
++       rts
+; fine della fascia bassa: la riga blu c'e' gia' stata?
+logo_bassa
+        lda logo_ora                    ; (dopo il giro la riga e' oltre la 256)
+        beq +
+        lda $d012
+        cmp #$40
+        bcc ++
++       lda $d012
+        cmp #$f9
+        bcs ++
+        jmp L_f568
+++      lda #$01
+        sta $d019
+        jsr logo_frame
+        jmp L_0926
+
+; in testa all'interrupt del frame (riga 253, o 290 dopo il giro)
+logo_quadro
+        jsr avvio_conta                 ; (finisce con jmp zm_top)
+        ldx #$1b
+        lda #$fc                        ; il giro ha gia' fatto tutto: resta da aspettare solo il prossimo frame
+        sta $d012
+        lda logo_ora
+        bne +
+        lda #<logo_due
+        sta $fffe
+        lda #>logo_due
+        sta $ffff
+        lda #<270                       ; (il nono bit lo mette scroll_update_y in $d011)
+        sta $d012
+        ldx #$9b
++       txa
+        and avvio_m
+        sta logo_nono
+        cli
+        rts
+
+logo_due                                ; riga 270; $d018 va scritto a riga 271 fra il ciclo 11 e il 57, le Y dalla riga 272
+        pha
+        txa
+        pha
+        lda $01                         ; il frame puo' essere con la RAM sotto l'I/O
+        pha
+        lda #$35
+        sta $01
+        lda logo_d018
+        ldx #$06                        ; con gli sprite della prima fila spenti si arriva prima: qui cade fra il ciclo 13 e il 42
+-       dex
+        bne -
+        nop
+        nop
+        nop
+        nop
+        nop
+        sta $d018
+        lda #$fc
+        sta $d012
+        lda #$1b
+        and avvio_m
+        sta $d011
+        lda #$bc
+        sta $fffe
+        lda #$08
+        sta $ffff
+        lda #0                          ; nella fascia invece si deve vedere lo sfondo
+        sta $7fff
+        ldx #0                          ; il rombo: gli sprite 0-3 vanno alla sua quota, il resto dopo riga 293 (rombo_se)
+        lda rombo_tinta
+        cmp #3
+        lda logo_y
+        bcs +
+        inx
+        lda #ROMBO_Y
++       stx rombo_su
+        stx rombo_att
+!for .i,0,3 { sta $d001+.i*2 }
+        lda logo_y
+!for .i,4,6 { sta $d001+.i*2 }
+        lda #$01
+        sta $d019
+        tsx                             ; il frame riprende a interrupt chiusi, come ha sempre girato
+        lda $0104,x
+        ora #$04
+        sta $0104,x
+        pla
+        sta $01
+        pla
+        tax
+        pla
+        rti
+
+logo_nono       !byte $9b               ; $d011 per scroll_update_y: riga 270 da aspettare o no
+logo_ora        !byte 0                 ; lo stesso, fermo per tutto il frame
+logo_y          !byte $83               ; quota della fascia chiesta dal frame per gli sprite 0-6
+logo_d018       !byte $04               ; $d018 dell'immagine pubblicata
+LOGO_VIOLA      = 4
+;                     palla volto banana  9   10  11  12  13  14
+logo_col_bob    !byte 10,10,7,10,10,7,7,7,7              ; giallo per le banane: con l'arancio il viola del logo non si staccava
+
+; ---------------------------------------------------------------- il riflesso
+; Stessa sagoma, onda e passo dei bob: nella REU c'e' il disegno di tutti gli sprite. Il programma principale dice solo quale
+; (luce_att), appena finita un'immagine: la maschera va dalla REU allo schermo senza passare dalla memoria.
+logo_luce
+        lda bob_modo
+        bne +
+        sta luce_att+3                  ; niente bob, niente riflesso
+        rts
++       ldx bob_sagoma
+        lda logo_col_bob,x
+        sta luce_att+6
+        jsr reu_prendi
+        lda #0
+        sta $df08
+        sta $df0a
+        lda z_fase                      ; 1024 byte per sagoma e onda, 8 per passo
+        asl
+        asl
+        asl
+        sta $df04
+        lda z_fase
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        ora intere_pag
+        sta $df05                       ; (LUCE_REU ha la pagina a zero)
+        lda #LUCE_REU>>16&$f8
+        sta rombo_banco
+        lda #LUCE_REU>>16
+        sta $df06
+        lda #<luce_att
+        sta $df02
+        lda #>luce_att
+        sta $df03
+        ldx #4                          ; vicino alla fascia mai piu' di 4 byte per volta
+        lda #$91
+        stx $df07
+        sta $df01
+        ldx #2
+        stx $df07
+        sta $df01
+        lda #0
+        sta rombo_banco
+        jmp reu_lascia
+; 7 byte: indirizzo REU, quante file (0 niente; 2 e 3 = due, e lunghezza della seconda parte), byte di maschera, tinta dei bob
+luce_att     !fill 7,0                  ; dell'immagine appena finita: andra' nel prossimo quadro
+luce_ora     !fill 7,0                  ; del quadro a schermo 
+logo_onda    !byte 0
+
+; l'immagine appena pubblicata si riflettera' nel prossimo quadro
+luce_passa
+!for .i,0,6 {
+        lda luce_att+.i
+        sta luce_ora+.i
+}
+        rts
+
+; ---------------------------------------------------------------- una volta sola, da bob_inizio
+logo_inizio
+        ldx #6
+-       txa
+        clc
+        adc #<(LOGO_1/64)
+        sta LOGO_SCH+$3f8,x
+        txa
+        clc
+        adc #<(LOGO_2/64)
+        sta LOGO_SCH2+$3f8,x
+        dex
+        bpl -
+        rts
+!if * > $a500 { !error "logo: oltre $a500 ", * }
+
+; copia del mondo (vedi src/mondo/copia_dma_8eef.a)
+* = $3d00
+dma_xfer_srotolato
+    sta dma_riga
+    +dma_xfer_corpo
+dma_dlo !byte $40,$c0,$40,$c0,$80,$00,$80,$00     ; sprite $4e40 $4ec0 $4f40 $72c0 (+64)
+dma_dhi !byte $4e,$4e,$4f,$72,$4e,$4f,$4f,$73
+dma_riga !byte 0
+!if * > $3df0 { !error "copia del mondo: ", * }
+
+; ---------------------------------------------------------------- il giro: righe 254-289
+; Con gli sprite 0-6 accesi il VIC tiene il bus 17 cicli per riga, sempre gli stessi: la REU scrive CICLI byte per riga (vedi
+; luce_logo.py), 40 mentre il pennello e' sul testo e il resto fuori. Basta partire al ciclo giusto.
+z_reg = $74                     ; 6 byte: $df02-$df07 del programma principale
+* = $2900
+!macro sincro {                         ; come sync, ma finisce sempre al ciclo 53 della riga in cui comincia
+        ldx $dc06
+        lda sync_tardi,x
+        sta .s+1
+.s      jsr sled
+}
+; Gli sprite del mondo possono ancora rubare 17 cicli per riga: ci si riallinea a ogni riga, e in mezzo stanno 18 cicli di lavoro.
+; X e puntatori solo adesso, o si vedrebbero negli sprite del mondo ancora aperti
+logo_giro
+        +sincro                         ; riga 249
+        lda #$06                        ; la riga 250 e' blu
+        sta $d021
+        lda #$13                        ; 24 righe: il bordo basso non si chiude
+        sta $d011
+        lda #<LOGO_X
+        sta $d000
+        +sincro                         ; riga 250
+        lda luce_ora+6                  ; il fondo del riflesso, colore dei bob: fino alla riga 253 lo copre $7fff
+        sta $d021
+        lda #<(LOGO_X+48)
+        sta $d002
+        lda #<(LOGO_X+96)
+        sta $d004
+        +sincro                         ; riga 251
+        lda #<(LOGO_X+144)
+        sta $d006
+        lda #(LOGO_SCH-$4000)/64|4
+        sta $d018
+        nop
+        nop
+        +sincro                         ; riga 252
+        lda #17                         ; gli sprite sono partiti: le Y servono gia' alla seconda fila, righe 274-294
+!for .i,0,6 { sta $d001+.i*2 }
+        lda luce_ora+3                  ; 1 = una fila sola, 2 o 3 = due
+        tax
+        cpx #2
+        bcs .due
+        lda #$91
+        nop
+        nop
+        nop
+        sta $df01                       ; qui la CPU si ferma fino in fondo al riflesso
+        jmp .fine
+.due    ldy #(LOGO_SCH2-$4000)/64|4
+        lda #$91
+        bit $ea
+        sta $df01                       ; fino a riga 273, colonna 36...
+        sty $d018
+        stx $df07                       ; ...e di nuovo, $0202 o $0303 byte
+        stx $df08
+        sta $df01
+.fine
+        ldx #0
+        ldy avvio_1b
+        stx $d021                       ; (l'ultimo byte e' $ff: il cambio non si vede)
+        sty $d011
+        stx $df0a
+        stx $df08
+        lda z_reg+4
+        and #7                          ; i bit alti del banco si leggono sempre a 1
+        ora rombo_banco
+        sta $df06
+!for .i,0,5 { !if .i != 4 {
+        lda z_reg+.i
+        sta $df02+.i
+} }
+        jsr luce_passa
+        ldx #0                          ; come in fondo a logo_due
+        lda rombo_tinta
+        cmp #3
+        lda logo_y
+        bcs +
+        inx
+        lda #ROMBO_Y
++       stx rombo_su
+        stx rombo_att
+!for .i,0,3 { sta $d001+.i*2 }
+        lda logo_y
+!for .i,4,6 { sta $d001+.i*2 }
+        jmp rombo_tempo
+LOGO_TARDI = 29                         ; cicli in piu' di sync
+sync_tardi !for .i,0,62 { !byte 76+(38-.i-LOGO_TARDI+126)%63 }
+!if * > $3caa { !error "logo_giro: ", * }
+!source "src/logo/logo_sprite.inc"

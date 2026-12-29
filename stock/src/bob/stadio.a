@@ -1,0 +1,531 @@
+!zone bob_stadio
+; ============================================================================================
+; L'OMBRA: LA PROSSIMA FORMA SEMPRE PRONTA
+; La forma in scena usa un set di caratteri solo. Nell'altro si tiene pronta quella che puo' venire dopo:
+; caratteri fissi e compositi delle 18 colonne (30.000 cicli, presi un pezzo alla volta).
+; La regia sa in anticipo che cosa viene dopo: la tabella delle forme con il suo conto alla rovescia, e durante i 35
+; la pausa del testo. Con i 35 e le banane, che non hanno tempi morti, si lavora solo negli ultimi PREAVVISO frame,
+; puntando al passo d'onda che ci sara' al momento del cambio.
+; Quando la regia chiede il cambio (motore.a) restano da scrivere solo i codici sullo schermo.
+; ============================================================================================
+OMBRA_NO = 0
+OMBRA_RIEMPIE = 1
+OMBRA_PRONTA = 2
+OMBRA_VICINA = 3        ; soglia esclusa, accetta da 0 a 2 passi di ritardo
+OMBRA_LONTANA = 45      ; oltre questo costa meno rifare le 18 colonne che rincorrere
+OMBRA_AVANTI = 115      ; da qui in su e' in anticipo (127 = 1 passo)
+OMBRA_ANTICIPO = 5      ; si riempie un po' piu' avanti: intanto l'onda cammina
+ST_FETTA = 24           ; caratteri fissi caricati per volta
+
+tab_forme  = $a9cc      ; copione delle forme (regia, engine_shape_sequence)
+tab_indice = $835b      ; prossima voce
+tab_attesa = $835c      ; frame che mancano
+pausa_alta = $8352      ; byte alto di WaitCount
+PREAVVISO = 70
+PIANO_NO = 0            ; l'ombra segue l'onda
+PIANO_FERMO = 1         ; ferma: la forma e' appena uscita di scena
+PIANO_FATTO = 2         ; mirata al prossimo cambio
+
+* = $cbc0
+; l'ombra deve essere la sagoma X (0 palla, 1 volto) sull'onda chiesta dalla regia: se non lo e', si ricomincia
+ombra_vuole
+        lda ombra_stato
+        beq .da_capo
+        cpx ombra_sag
+        bne .da_capo
+        lda wave_snapshot_ptr_lo
+        cmp ombra_onda
+        bne .da_capo
+        lda wave_snapshot_ptr_hi
+        cmp ombra_onda+1
+        bne .da_capo
+        rts
+.da_capo
+ombra_rifai
+        stx ombra_sag
+        lda wave_snapshot_ptr_lo
+        sta ombra_onda
+        lda wave_snapshot_ptr_hi
+        sta ombra_onda+1
+        jsr ombra_riparte
+        jsr set_libero
+        lda #0
+        sta set_banana,x                ; i compositi vanno sopra le banane
+        sta st_fissi
+        lda ombra_sag
+        cmp set_alto,x
+        beq +
+        tay
+        lda #$ff                        ; mentre si riempie non vale per nessuno
+        sta set_alto,x
+        sty st_sagoma
+        lda sag_quanti,y
+        sta st_fissi
++       rts
+
+; da rifare tutte le colonne (i caratteri fissi restano)
+ombra_riparte
+        lda #PIANO_NO
+        sta ombra_piano
+        jsr mira16
+        clc
+        adc #OMBRA_ANTICIPO
+        and #127
+        sta ombra_fase
+        lda #1
+        sta ombra_nuovo
+        sta ombra_col
+        sta ombra_stato                 ; (= OMBRA_RIEMPIE)
+        rts
+
+; A = passi d'onda di ritardo dell'ombra
+ombra_ritardo
+        jsr fase_voluta
+        sec
+        sbc ombra_fase
+        and #127
+        rts
+
+; X = set di caratteri libero; st_pagina = la sua pagina
+set_libero
+        lda bob_set
+        eor #1
+        tax
+        lda pag_caratteri,x
+        sta st_pagina
+        rts
+
+; il set libero deve contenere la banana; torna Z=1 se c'e' gia'
+banana_vuole
+        jsr set_libero
+        lda set_banana,x
+        eor #1
+        beq .si
+        lda #OMBRA_NO
+        sta ombra_stato
+        lda st_fissi
+        beq +
+        lda st_sagoma
+        cmp #2
+        beq .no                         ; si sta gia' caricando
++       lda #2
+        sta st_sagoma
+        lda #BANANA_N
+        sta st_fissi
+.no     lda #1
+.si     rts
+
+; A = passo d'onda che l'ombra deve seguire
+fase_voluta
+        lda bob_modo
+        cmp #BMODO_CAMMINA
+        bne +
+        lda bob_onda
+        cmp ombra_onda
+        bne +
+        lda bob_onda+1
+        cmp ombra_onda+1
+        bne +
+        lda bob_fase_onda
+        rts
++       lda wave_phase_snapshot
+        lsr
+        rts
+
+; un pezzo di lavoro: torna Z=1 se non c'era niente da fare
+ombra_passo
+        lda st_fissi
+        beq +
+        jmp stadio_fissi
++       ldx ombra_stato
+        beq .niente
+        dex
+        beq .riempie
+        lda ombra_piano
+        bne .niente
+        jsr ombra_ritardo               ; pronta: resta indietro di 3 passi o piu'?
+        cmp #3
+        bcc .niente
+        cmp #OMBRA_AVANTI
+        bcs .niente
+        cmp #OMBRA_LONTANA
+        bcc +
+        jsr ombra_riparte
+        lda #1
+        rts
++       clc
+        lda ombra_fase
+        adc #3
+        and #127
+        sta ombra_fase
+        ; Il volto conserva i codici nell'anello v_cod. L'ombra
+        ; trattenuta senza anello mantiene la traslazione originale.
+        lda ombra_sag
+        beq +
+        lda v_ok
+        bne ++
++       jsr trasla_codici
+++      ldx #18
+        jsr ombra_colonna
+        lda #1
+        rts
+.riempie
+        ldx ombra_col
+        jsr ombra_colonna
+        inc ombra_col
+        lda ombra_col
+        cmp #19
+        bne +
+        lda #OMBRA_PRONTA
+        sta ombra_stato
++       lda #1
+        rts
+.niente lda #0
+        rts
+
+; compositi della colonna X (1-18): stesse regole e stesso ordine di "colonna" in cammina.a
+ombra_colonna
+        lda ombra_nuovo
+        sta ombra_codici,x
+        jmp astra_colonna
+astra_standard
+        lda ombra_onda
+        sta z_p
+        lda ombra_onda+1
+        sta z_p+1
+        txa                             ; passo del bob X-1 = fase + 3*(X-1)
+        sta z_conta
+        asl
+        adc z_conta
+        clc
+        adc ombra_fase
+        sec
+        sbc #3
+        and #127
+        jsr .altezza
+        lda tab32_riga,x
+        sta z_diff
+        lda tab32_sotto,x
+        sta z_sopra
+        tya
+        clc
+        adc #3
+        and #127
+        jsr .altezza
+        lda tab32_sotto,x
+        sta z_sotto2
+        lda z_diff
+        sec
+        sbc tab32_riga,x
+        sta z_diff
+        clc
+        adc #4
+        cmp #9
+        bcs .fine                       ; troppo distanti: non si toccano
+        ldx ombra_sag
+        lda sag_maplo,x
+        sta z_sp
+        clc
+        adc #80
+        sta z_sp2
+        lda sag_maphi,x
+        sta z_sp+1
+        adc #0
+        sta z_sp2+1
+        lda #0
+.cella  sta z_conta                     ; 5 righe per 2
+        asl
+        asl
+        asl
+        ora z_sopra
+        tay
+        lda (z_sp2),y
+        beq .avanti
+        ldx ombra_sag
+        cmp sag_opachi,x
+        bcs .avanti
+        sta z_codice
+        lda z_conta
+        lsr
+        clc
+        adc z_diff
+        cmp #5
+        bcs .avanti                     ; (vale anche per le righe negative)
+        asl
+        asl
+        asl
+        asl
+        ora z_sotto2
+        tay
+        lda z_conta
+        and #1
+        beq +
+        tya
+        ora #8
+        tay
++       lda (z_sp),y
+        beq .avanti
+        tay
+        jsr lib_filtro                  ; ombra_componi, se il carattere non c'e' gia'
+.avanti lda z_conta
+        clc
+        adc #1
+        cmp #10
+        bne .cella
+.fine   rts
+.altezza
+        tay
+        lda (z_p),y
+        cmp #180
+        bcc +
+        lda #179
++       tax
+        rts
+set_libero_y
+        lda bob_set
+        eor #1
+        tay
+        lda pag_caratteri,y
+        sta st_pagina
+        rts
+
+; z_codice (davanti) sopra Y (dietro), nel set libero
+ombra_componi
+        lda car_lo,y
+        sta z_pb
+        lda car_hi,y
+        ora st_pagina
+        sta z_pb+1
+        ldy ombra_nuovo
+        lda car_lo,y
+        sta z_sd
+        lda car_hi,y
+        ora st_pagina
+        sta z_sd+1
+        iny                             ; anello
+        ldx ombra_sag
+        tya
+        cmp sag_limite,x
+        bne +
+        lda #1
++       sta ombra_nuovo
+        ldy z_codice
+        lda car_lo,y
+        sta z_pm
+        sta z_pa
+        lda car_hi,y
+        tay
+        ora st_pagina
+        sta z_pa+1
+        tya
+        clc
+        adc sag_masc,x
+        sta z_pm+1
+        ldy #7
+!for .i,0,7 {
+        lda (z_pb),y
+        and (z_pm),y
+        ora (z_pa),y
+        sta (z_sd),y
+!if .i<7 { dey }
+}
+        rts
+
+; la prossima fetta di caratteri fissi di st_sagoma nel set libero, dall'ultima alla prima
+stadio_fissi
+        jsr set_libero
+        lda st_fissi
+        sec
+        sbc #ST_FETTA
+        bcs +
+        lda #0
++       pha                             ; da qui in su
+        tay
+        ldx st_sagoma
+        lda car_lo,y
+        clc
+        adc sag_gllo,x
+        sta z_p
+        lda car_hi,y
+        adc sag_glhi,x
+        sta z_p+1
+        lda car_lo,y
+        clc
+        adc sag_destlo,x
+        sta z_q
+        lda car_hi,y
+        adc sag_desthi,x
+        ora st_pagina
+        sta z_q+1
+        pla
+        pha
+        eor #$ff
+        sec
+        adc st_fissi                    ; quanti
+        jsr copia_glifi
+        pla
+        sta st_fissi
+        bne +
+        jsr set_libero                  ; finito
+        lda st_sagoma
+        cmp #2
+        bne .alto
+        lda #1
+        sta set_banana,x
++       rts
+.alto   sta set_alto,x
+        lda #1
+        rts
+
+; la forma in scena esce e diventa l'ombra (solo palla e volto); prima di cambiare set e modo
+ombra_scambia
+        jsr lib_tiene                   ; Z=1 solo con cammina.a: libera.a tiene i compositi a modo suo
+        nop                             ; (niente byte in piu': dopo $cf1e c'e' memoria usata)
+        nop
+        bne .nessuna
+        lda bob_sagoma
+        sta ombra_sag
+        lda bob_onda
+        sta ombra_onda
+        lda bob_onda+1
+        sta ombra_onda+1
+        lda bob_fase_onda
+        sec
+        sbc #PASSO
+        and #127
+        sta ombra_fase
+        lda z_nuovo
+        sta ombra_nuovo
+        ldx #18
+-       lda cam_codici,x
+        sta ombra_codici,x
+        dex
+        bne -
+        lda #PIANO_FERMO
+        sta ombra_piano
+        lda #OMBRA_PRONTA
+        !byte $2c
+.nessuna
+        lda #OMBRA_NO
+        sta ombra_stato
+        rts
+
+!if * > $cf80 { !error "stadio: oltre $cf80 ", * }
+
+* = $fe20
+ombra_stato  !byte 0
+ombra_sag    !byte 0
+ombra_onda   !word 0
+ombra_fase   !byte 0                    ; passo d'onda della prima colonna
+ombra_piano  !byte 0
+ombra_nuovo  !byte 0                    ; prossimo codice libero
+ombra_col    !byte 0                    ; colonna da riempire
+ombra_codici !fill 20,0                 ; primo composito di ogni colonna
+cam_codici   !fill 20,0                 ; lo stesso per la forma in scena
+st_sagoma    !byte 0                    ; caratteri fissi in arrivo
+st_fissi     !byte 0
+st_pagina    !byte 0
+st_manca     !byte 0
+st_mira      !byte 0
+
+; che cosa preparare mentre la forma in scena resta la stessa
+previsione
+        lda bob_modo
+        cmp #BMODO_CAMMINA
+        bne .banane
+        lda TextPaused
+        bne .banana                     ; dopo una pausa vengono i 35
+        jsr prossima_forma
+        cmp #15
+        beq .banana
+        ldx tab_attesa
+        cpx #PREAVVISO+30
+        bcs .banana
+        tay
+        ldx #0
+        cpy #4
+        bne +
+        inx
++       cpx bob_sagoma
+        beq .banana
+        lda ombra_piano
+        cmp #PIANO_FERMO
+        bne +
+        lda #PIANO_NO
+        sta ombra_piano
++       jmp ombra_vuole
+.banana jmp banana_vuole
+.banane cmp #BMODO_35
+        bne .diciannove
+        lda TextPaused                  ; 35: quanto manca alla fine della pausa
+        beq .via
+        lda pausa_alta
+        bne .via
+        lda WaitCount
+        ldy Shape
+        bne .conto
+.diciannove
+        lda TextPaused
+        bne .via                        ; dopo la pausa vengono i 35: niente da preparare
+        jsr prossima_forma
+        tay
+        lda tab_attesa
+.conto  cmp #PREAVVISO
+        bcs .via
+        cpy #15
+        beq .via
+        sta st_manca
+        lda wave_phase_snapshot         ; passo dell'onda al momento del cambio
+        lsr
+        clc
+        adc st_manca
+        adc #3                          ; la prima palla esce prima, evita di aspettare in rampa
+        and #127
+        sta st_mira
+        lda ombra_piano
+        cmp #PIANO_FATTO
+        bne +
+        lda st_mira                     ; il conto si ferma nelle pause: la mira vale ancora?
+        sec
+        sbc ombra_fase
+        clc
+        adc #6
+        and #127
+        cmp #13
+        bcc .via
++       ldx #0
+        cpy #4
+        bne +
+        inx
++       jsr ombra_rifai
+        lda st_mira
+        sta ombra_fase
+        lda #PIANO_FATTO
+        sta ombra_piano
+.via    rts
+
+; A = la prossima forma del copione (4, 8 o 15) diversa da quella di adesso, o quella di adesso
+prossima_forma
+        ldy tab_indice
+        lda tab_forme,y
+        cmp Shape
+        bne +
+        lda tab_forme+1,y
++       and #$0f
+        rts
+!if * > $ff60 { !error "ombra ", * }
+
+* = $f7eb
+mira16
+        ; Se mancano meno di 12 tick, anticipa anche il tempo di riempimento.
+        ; Il ramo non preso di BCS lascia C=0 per ADC.
+        jsr fase_voluta
+        ldx ombra_sag
+        bne +
+        jmp mira_palla16
++       ldx tab_attesa
+        cpx #12
+        bcs +
+        adc #6
++       rts
+!if * > $f800 { !error "fase16" }

@@ -1,0 +1,4 @@
+; renderer: pezzi nella zona $2000-$2fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $201a

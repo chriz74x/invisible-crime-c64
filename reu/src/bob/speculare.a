@@ -1,0 +1,391 @@
+!zone bob_speculare
+; ============================================================================================
+; 35 BOB LARGHI 16 IN DUE FILE SPECULARI, e 19 BANANE (solo la prima fila)
+; Le due file prendono la Y dagli stessi 19 passi d'onda (k=1..19):
+;   prima fila    colonna k+1 (k=19: colonna 0)       seconda fila  colonna 19-k (k=3..18)
+; Il bob k della prima fila e il k della seconda sono alla stessa altezza, in colonne speculari: si disegnano e si
+; cancellano insieme (coppie.a, generato). Le colonne c e 20-c hanno quindi la stessa coppia di altezze: anche ogni
+; incrocio si compone una volta e si scrive in tutte e due. A sinistra passa davanti la prima fila, a destra la seconda.
+; ============================================================================================
+SPEC_RIGHE = 22
+SPEC_CAN = 31
+SPEC_SU = 4
+!macro bob_cancella .scr {              ; da SPEC_SU righe sopra lo schermo: si puo' entrare a meta' (ultime n righe)
+!for .r,0,SPEC_RIGHE+SPEC_SU-1 {
+        !set .inizio = *
+!for .j,0,9 {
+        !set .riga = .r-SPEC_SU+(.j>>1)
+!if (.riga>=0) & (.riga<25) {
+        sta .scr+.riga*40+(.j&1),x
+} else {
+!if .riga<0 { !fill 3,$ea }             ; qui non si passa mai
+}
+}
+        rts
+        !fill .inizio+SPEC_CAN-*,$ea
+}
+}
+!macro bob_uno .scr,.celle {            ; un bob solo: Y = allineamento, X = colonna + 40*riga nella fascia
+!for .j,0,.celle-1 {
+        lda mappe_banana+.j*8,y
+        sta .scr+(.j>>1)*40+(.j&1),x
+}
+        rts
+}
+
+!macro spec_lo .base,.passo { !for .r,0,SPEC_RIGHE+SPEC_SU-1 { !byte <(.base+.r*.passo) } }
+!macro spec_hi .base,.passo { !for .r,0,SPEC_RIGHE+SPEC_SU-1 { !byte >(.base+.r*.passo) } }
+
+* = $28fc
+speculare
+        ldx #19
+-       lda z_fase
+        clc
+        adc spec_passo,x
+        and #127
+        tay
+        lda (z_onda),y                  ; sempre sotto 180: lo controlla la build
+        tay
+        lda tab_riga,y
+        sta RIGA,x
+        lda tab_sotto,y
+        sta SOTTO,x
+        dex
+        bne -
+        ldx buffer_work
+        bne +
+        jmp spec0
++       jmp spec1
+
+!macro spec_uno .lo,.hi {
+        sty z_k
+        ldx RIGA,y
+        lda .lo,x
+        sta .j+1
+        lda .hi,x
+        sta .j+2
+        lda spec_salto,x
+        clc
+        adc spec_colA,y
+        tax
+        lda SOTTO,y
+        tay
+.j     jsr $ffff
+        ldy z_k
+}
+!macro spec_coppia .lo,.hi {
+        sty z_k
+        ldx RIGA,y
+        lda spec_salto,x
+        sta z_salto
+        lda spec_fascia,x
+        ora SOTTO,y
+        tax
+        lda .lo,x
+        sta .j+1
+        lda .hi,x
+        sta .j+2
+        lda z_salto
+        clc
+        adc spec_colA,y
+        tax
+        lda z_salto
+        adc spec_colB,y
+        tay
+.j     jsr $ffff
+        ldy z_k
+}
+!macro spec_buffer .b,.clo,.chi,.plo,.phi,.ulo,.uhi {
+        ; via i bob vecchi. Chi si ridisegna copre 5 righe intere: basta pulire quelle che lascia. Chi sta per essere
+        ; composto sopra un altro (incrocio) scrive solo i suoi caratteri: li' si pulisce tutto
+        ldy #19
+.c1     ldx spec_vecA+.b*20,y
+        lda spec_altro,y
+!if TARGET = TARGET_STOCK { bne .forse }  ; (REU: anche gli incroci riscrivono le 5 righe intere)
+.solo_righe
+        txa
+        sec
+        sbc RIGA,y
+        beq .c1x                        ; stessa riga
+        bcc .scende
+        cmp #5                          ; sale di A righe: pulisce le ultime A della vecchia posizione
+        bcs .tutto
+        tax
+        lda spec_entra,x
+        ldx spec_vecA+.b*20,y
+        bpl .pulisci
+.scende eor #$ff                        ; scende di A righe: pulisce le prime A
+        adc #1
+        cmp #5
+        bcs .tutto
+        tax
+        lda spec_entra,x
+        ldx RIGA,y                      ; (le ultime A delle 5 righe che finiscono sopra la nuova posizione)
+        clc
+        adc .clo-1,x
+        sta .j1+1
+        sta .j2+1
+        lda .chi-1,x
+        bcs .riporto                    ; (il codice puo' passare pagina)
+        bcc .ecco
+!if TARGET = TARGET_STOCK {
+.forse  tax                             ; bob davanti: tocca quello dietro?
+        lda RIGA,y
+        sec
+        sbc RIGA,x
+        clc
+        adc #4
+        ldx spec_vecA+.b*20,y
+        cmp #9
+        bcs .solo_righe
+}
+.tutto  lda #0
+        ldx spec_vecA+.b*20,y
+.pulisci
+        clc
+        adc .clo+SPEC_SU,x
+        sta .j1+1
+        sta .j2+1
+        lda .chi+SPEC_SU,x
+.riporto
+        adc #0
+.ecco   sta .j1+2
+        sta .j2+2
+        lda RIGA,y
+        sta spec_vecA+.b*20,y
+        ldx spec_colA,y
+        lda #0
+.j1     jsr $ffff
+        cpy spec_coppie                 ; senza gemello: i primi due bob e tutte le 19 banane
+        bcc .c1x
+        ldx spec_colB,y
+.j2     jsr $ffff
+.c1x    dey
+        beq +
+        jmp .c1
++
+        ; disegno: prima i bob che stanno dietro, poi (k da 8 a 1) quelli davanti, composti dove toccano
+        ldy #19
+        lda z_solo
+        beq .due_file
+.b1     +spec_uno .ulo,.uhi
+        dey
+        bne .b1
+        rts
+.due_file
+        jsr .uno
+        ldy #18
+.d1     +spec_coppia .plo,.phi
+        dey
+        cpy #9
+        bne .d1
+        jsr .uno
+        ldy #8
+.d2     ldx spec_altro,y                ; bob dell'altra fila nella stessa colonna
+        lda RIGA,y
+        sec
+        sbc RIGA,x
+        clc
+        adc #4
+        cmp #9
+        bcc .incr
+        cpy #3
+        bcs +
+        jsr .uno
+        jmp .avanti
++       jsr .coppia
+.avanti dey
+        bne .d2
+        rts
+.incr   sty z_k
+        jsr incrocio
+        ldy z_k
+        jmp .avanti
+
+.uno    +spec_uno .ulo,.uhi
+        rts
+.coppia +spec_coppia .plo,.phi
+        rts
+}
+spec0   +spec_buffer 0,can0_lo,can0_hi,cop0_lo,cop0_hi,uno0_lo,uno0_hi
+spec1   +spec_buffer 1,can1_lo,can1_hi,cop1_lo,cop1_hi,uno1_lo,uno1_hi
+spec_entra  !byte 24,24,18,12,6         ; righe da pulire -> dove si entra (6 byte per riga)
+!macro uno_ind .a,.b,.c,.d,.e,.alto {
+!for .i,0,5 { !byte (.a>>.alto)&255 }
+!for .i,0,5 { !byte (.b>>.alto)&255 }
+!for .i,0,5 { !byte (.c>>.alto)&255 }
+!for .i,0,2 { !byte (.d>>.alto)&255 }
+        !byte (.e>>.alto)&255
+}
+uno0_lo +uno_ind uno0_0,uno0_1,uno0_2,uno0_3,uno0_4,0
+uno0_hi +uno_ind uno0_0,uno0_1,uno0_2,uno0_3,uno0_4,8
+uno1_lo +uno_ind uno1_0,uno1_1,uno1_2,uno1_3,uno1_4,0
+uno1_hi +uno_ind uno1_0,uno1_1,uno1_2,uno1_3,uno1_4,8
+uno0_0  +bob_uno $4000,10
+uno0_1  +bob_uno $4000+240,10
+uno0_2  +bob_uno $4000+480,10
+uno0_3  +bob_uno $4000+720,10
+uno0_4  +bob_uno $4000+840,8
+uno1_0  +bob_uno $4400,10
+uno1_1  +bob_uno $4400+240,10
+uno1_2  +bob_uno $4400+480,10
+uno1_3  +bob_uno $4400+720,10
+uno1_4  +bob_uno $4400+840,8
+spec_fascia !for .i,0,21 { !byte (.i/6)*8+(.i=21)*8 }   ; fascia di 6 righe, per 8 allineamenti; la riga 21 a parte
+spec_salto  !for .i,0,21 { !byte (.i%6)*40*(.i<21) }
+
+!if TARGET = TARGET_STOCK {
+; bob Y della prima fila sopra quello gia' disegnato; scrive anche nella colonna speculare
+incrocio                                ; A = scarto di righe + 4
+        tax
+        lda ug0_lo,x
+        sta .u0+1
+        lda ug0_hi,x
+        sta .u0+2
+        lda ug1_lo,x
+        sta .u1+1
+        lda ug1_hi,x
+        sta .u1+2
+        ldx spec_altro,y
+        lda SOTTO,y
+        asl
+        asl
+        asl
+        ora SOTTO,x
+        tax
+.u0     lda $ffff,x
+        sta z_ug0
+.u1     lda $ffff,x
+        sta z_ug1
+        ldx RIGA,y
+        lda riga_lo,x
+        clc
+        adc spec_colA,y
+        sta z_ps
+        lda riga_hi,x
+        adc z_pagsch
+        sta z_ps+1
+        lda riga_lo,x
+        clc
+        adc spec_colB,y
+        sta z_ps2
+        lda riga_hi,x
+        adc z_pagsch
+        sta z_ps2+1
+        lda SOTTO,y
+        sta z_sotto
+!for .j,0,9 {
+        ldy z_sotto
+        ldx mappe_banana+.j*8,y
+        beq +++
+        ldy #((.j>>1)*40+(.j&1))
+        cpx z_opachi                    ; carattere pieno: copre tutto
+        bcs +
+        lda z_ug0+(.j>>3)               ; il risultato e' proprio il carattere davanti
+        and #1<<(.j&7)
+        bne +
+        lda (z_ps),y
+        beq +
+        tay
+        jsr componi
+        ldy #((.j>>1)*40+(.j&1))
+        jmp ++
++       txa
+++      sta (z_ps),y
+        sta (z_ps2),y
++++
+}
+        rts
+}
+
+!if TARGET = TARGET_STOCK {
+ug0_lo  !byte <uguali_0,<uguali_1,<uguali_2,<uguali_3,<uguali_4,<uguali_5,<uguali_6,<uguali_7,<uguali_8
+ug0_hi  !byte >uguali_0,>uguali_1,>uguali_2,>uguali_3,>uguali_4,>uguali_5,>uguali_6,>uguali_7,>uguali_8
+ug1_lo  !byte <uguali_9,<uguali_10,<uguali_11,<uguali_12,<uguali_13,<uguali_14,<uguali_15,<uguali_16,<uguali_17
+ug1_hi  !byte >uguali_9,>uguali_10,>uguali_11,>uguali_12,>uguali_13,>uguali_14,>uguali_15,>uguali_16,>uguali_17
+}
+; tabelle di lavoro per 35 bob o per 19 banane
+spec_tabelle
+        ldx #39
+        ldy #19
+-       lda t35_passo,y
+        sta spec_passo,y
+        lda t35_colA,y
+        sta spec_colA,y
+        lda t35_altro,y
+        sta spec_altro,y
+        lda t35_colB,y
+        sta spec_colB,y
+        lda z_solo
+        beq +
+        lda tban_passo,y
+        sta spec_passo,y
+        lda tban_colA,y
+        sta spec_colA,y
+        sta spec_colB,y
+        lda #0
+        sta spec_altro,y
++       dey
+        bpl -
+        lda #3
+        ldy z_solo
+        beq +
+        lda #20
++       sta spec_coppie
+        rts
+
+t35_passo !for .i,0,19 { !byte .i*3 }
+t35_colA  !byte 0,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,0
+t35_altro !byte 0,17,16,15,14,13,12,11,10,0,0,0,0,0,0,0,0,0,0,0        ; colonne 10-16: ci scrive la speculare
+t35_colB  !byte 0,4,6,32,30,28,26,24,22,20,18,16,14,12,10,8,6,4,2,0          ; colonna del gemello; la stessa se non c'e'
+tban_passo !byte 0
+          !for .i,0,18 { !byte .i*3 }
+tban_colA !byte 0
+          !for .i,0,18 { !byte .i*2 }
+; toglie i bob disegnati l'ultima volta nel buffer (35 o 19 banane)
+!macro spec_via .b,.clo,.chi {
+        lda bob_disegno+.b
+        sta z_salto
+        ldy #19
+.v1     ldx spec_vecA+.b*20,y
+        lda .clo+SPEC_SU,x
+        sta .j1+1
+        lda .chi+SPEC_SU,x
+        sta .j1+2
+        ldx t35_colA,y
+        lda z_salto
+        cmp #BMODO_35
+        beq +
+        ldx tban_colA,y
++       lda #0
+.j1     jsr $ffff
+        dey
+        bne .v1
+        lda z_salto
+        cmp #BMODO_35
+        bne .v3
+        ldy #18
+.v2     ldx spec_vecA+.b*20,y
+        lda .clo+SPEC_SU,x
+        sta .j2+1
+        lda .chi+SPEC_SU,x
+        sta .j2+2
+        ldx t35_colB,y
+        lda #0
+.j2     jsr $ffff
+        dey
+        cpy #3
+        bcs .v2
+.v3     rts
+}
+spec_via0 +spec_via 0,can0_lo,can0_hi
+spec_via1 +spec_via 1,can1_lo,can1_hi
+spec_passo !fill 20,0
+spec_colA  !fill 20,0
+spec_colB  !fill 20,0
+spec_coppie !byte 0                     ; da questo k in su c'e' il gemello
+spec_altro !fill 20,0
+spec_vecA  !fill 40,0
+can0    +bob_cancella $4000
+can1    +bob_cancella $4400
+spec_fine

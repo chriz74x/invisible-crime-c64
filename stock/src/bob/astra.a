@@ -1,0 +1,133 @@
+!zone astra
+; Solo stock. ombra_codici[X] e' gia' salvato. Una colonna in piu'
+; nell'ombra scorre di tre passi, conservando le 17 strisce comuni.
+* = $ba2a
+astra_colonna
+        jsr set_libero_y
+        lda ombra_sag
+        beq +
+.norm   jmp volto_ombra
+        !fill 5,$ea
++       lda ombra_onda+1
+        cmp #$97
+        beq .norm                       ; piatta: cammina vuole tutti i compositi
+        lda bob_sagoma
+        beq .norm                       ; non toccare le strisce della palla attiva
+        cpx #1
+        bne +
+        stx astra_valida                ; nuova sequenza, pubblicabile solo a OMBRA_PRONTA
++       lda astra_valida
+        beq .norm
+        txa
+        asl
+        stx z_conta
+        adc z_conta                     ; ASL con X <= 18 lascia C=0
+        adc ombra_fase
+        sec
+        sbc #3
+        and #127
+        sta z_conta
+        lda z_pagchr
+        pha
+        lda z_nuovo
+        pha
+        lda z_opachi
+        pha
+        lda z_onda
+        pha
+        lda z_onda+1
+        pha
+        lda z_inizio
+        pha
+        lda z_limite
+        pha
+        lda z_scorta
+        pha
+        lda z_mascr
+        pha
+
+        lda st_pagina
+        sta z_pagchr
+        lda sag_masc
+        sec
+        sbc z_pagchr
+        sta z_mascr
+        lda ombra_nuovo
+        sta z_nuovo
+        lda #PALLA_OPACHI
+        sta z_opachi
+        lda ombra_onda
+        sta z_onda
+        lda ombra_onda+1
+        sta z_onda+1
+        lda #1
+        sta z_inizio
+        lda #PALLA_BASE
+        sta z_limite
+        lda #0
+        sta z_scorta
+        lda z_conta
+        jsr striscia
+        lda z_nuovo
+        sta ombra_nuovo
+        pla
+        sta z_mascr
+        pla
+        sta z_scorta
+        pla
+        sta z_limite
+        pla
+        sta z_inizio
+        pla
+        sta z_onda+1
+        pla
+        sta z_onda
+        pla
+        sta z_opachi
+        pla
+        sta z_nuovo
+        pla
+        sta z_pagchr
+
+        rts
+astra_usa
+        sta lib_g1
+        ldx #0
+        lda astra_valida
+        stx astra_valida                ; STX conserva Z, X=0 per il percorso originale
+        rts
+!if * > $bae0 { !error "astra: ", * }
+* = $bae0
+astra_valida !byte 0
+
+; Cambia solo la pagina degli operandi di cammina, invece di copiare
+; 160 byte a ogni cambio. Le strisce leggono sempre la palla a $f258.
+!zone astra_map
+* = $9784
+astra_mappe
+!if (<mappe) != (<mappe_volto) { !error "allineamento mappe" }
+!if punta-astra_destra != 291 { !error "passo celle cammina" }
+!if piano_des-piano_sin != 75 { !error "passo piano" }
+!for .i,0,9 {
+        sty astra_destra+4+.i*29
+}
+        ldx #49
+-       tya
+        sta piano_sin+4,x
+        sta piano_des+4,x
+        txa
+        sec
+        sbc #7
+        tax
+        bpl -
+        rts
+!if * > $97c1 { !error "astra_mappe: ", * }
+; lib_disegna e lib_mezza ripuliscono le righe fuori dai nuovi estremi.
+; Solo il formato largo lascia gia' validi cam_cima e cam_fondo.
+astra_pulisci
+        lda bob_disegno,y
+        cmp #BMODO_CAMMINA
+        beq +
+        jmp prepara_buffer
++       rts
+!if * > $97c1 { !error "astra_pulisci: ", * }

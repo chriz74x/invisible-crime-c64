@@ -1,0 +1,91 @@
+; musica: pezzi nella zona $8000-$8fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $89fd
+
+!if TARGET = TARGET_REU {} else {
+zm_play
+}
+    ldx #$00                            ; $89fd  a2 00
+L_89ff
+    stx $7902                           ; $89ff  8e 02 79
+    dec $7912,x                         ; $8a02  de 12 79
+    bne L_8a0d                          ; $8a05  d0 06
+    jsr L_8a37                          ; $8a07  20 37 8a
+    jmp L_8a26                          ; $8a0a  4c 26 8a
+L_8a0d
+    jmp L_76d9                          ; $8a0d  4c d9 76
+    !byte $ea,$ea,$ea,$ea                                              ; $8a10
+L_8a14
+    jsr gbend                           ; $8a14  20 a7 e8
+    bcc L_8a26                          ; $8a17  90 0d
+    lda #$fe                            ; $8a19  a9 fe
+    sta $7915,x                         ; $8a1b  9d 15 79
+    lda #$00                            ; $8a1e  a9 00
+    sta mrowhi,x                        ; $8a20  9d 21 79
+    sta $7924,x                         ; $8a23  9d 24 79
+L_8a26
+    ldx $7902                           ; $8a26  ae 02 79
+    jsr L_fdf5                          ; $8a29  20 f5 fd
+    ldx $7902                           ; $8a2c  ae 02 79
+    inx                                 ; $8a2f  e8
+    cpx #$03                            ; $8a30  e0 03
+    bne L_89ff                          ; $8a32  d0 cb
+    jmp L_0e80                          ; $8a34  4c 80 0e
+L_8a37
+    jsr L_0f99                          ; $8a37  20 99 0f
+    jmp L_e802                          ; $8a3a  4c 02 e8
+L_8a3d
+    inc $7951,x                         ; $8a3d  fe 51 79
+    lda $7951,x                         ; $8a40  bd 51 79
+    cmp #$04                            ; $8a43  c9 04
+    bcc L_8a4f                          ; $8a45  90 08
+    lda #$00                            ; $8a47  a9 00
+    sta $7951,x                         ; $8a49  9d 51 79
+    inc $794e,x                         ; $8a4c  fe 4e 79
+L_8a4f
+    rts                                 ; $8a4f  60
+    !byte $ea,$ea,$4c,$28,$88                                        ; $8a50
+
+* = $8b46
+
+zm_top
+    lda #$01                            ; $8b46  a9 01
+    sta vic_irq_status                  ; $8b48  8d 19 d0
+    lda zm_done                         ; $8b4b  ad 46 bd
+    bne L_8b53                          ; $8b4e  d0 03
+    jsr zm_call                         ; $8b50  20 4a 0f  (mai eseguito)
+L_8b53
+    lda #$00                            ; $8b53  a9 00
+    sta zm_done                         ; $8b55  8d 46 bd
+    rts                                 ; $8b58  60
+zm_post
+    lda #$01                            ; $8b59  a9 01
+    sta zm_done                         ; $8b5b  8d 46 bd
+    tsx                                 ; $8b5e  ba
+    cpx #$c0                            ; $8b5f  e0 c0
+    bcs L_8b73                          ; $8b61  b0 10
+    stx $bd47                           ; $8b63  8e 47 bd  (mai eseguito)
+    ldx mainsp                          ; $8b66  ae a6 83  (mai eseguito)
+    txs                                 ; $8b69  9a  (mai eseguito)
+    cli                                 ; $8b6a  58  (mai eseguito)
+    jsr zm_call                         ; $8b6b  20 4a 0f  (mai eseguito)
+    ldx $bd47                           ; $8b6e  ae 47 bd  (mai eseguito)
+    txs                                 ; $8b71  9a  (mai eseguito)
+    rts                                 ; $8b72  60  (mai eseguito)
+L_8b73
+    cli                                 ; $8b73  58
+!if TARGET = TARGET_STOCK {
+    jmp rombo_musica                    ; zm_call, e il colore del mondo nei frame in ritardo
+} else {
+    jmp zm_call                         ; $8b74  4c 4a 0f
+}
+    !byte $ad,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $8b77
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$05,$43,$53,$46,$af,$4a,$b0,$4e ; $8b87
+    !byte $b1,$c4,$62,$04,$af,$96,$31,$b0,$3c,$31,$b1,$44,$31,$c4,$ef,$35 ; $8b97
+    !byte $05,$43,$00,$46,$ab,$4a,$a8,$4e,$a9,$aa,$71,$04,$a8,$1f,$2f,$a9 ; $8ba7
+    !byte $af,$2e,$aa,$c9,$31,$ab,$23,$30,$05,$43,$00,$46,$b2,$4a,$af,$4e ; $8bb7
+    !byte $b0,$b1,$0e,$04,$af,$c7,$32,$b0,$5f,$36,$b1,$1a,$30,$b2,$64,$32 ; $8bc7
+    !byte $08,$43,$00,$46,$47,$4a,$4b,$4e,$8d,$8e,$24,$27,$28,$2b,$2c,$00 ; $8bd7
+    !byte $2f,$02,$8d,$56,$32,$8e,$70,$33,$06,$22,$00,$25,$26,$28,$8b,$19 ; $8be7
+    !byte $6b,$6e,$19,$71,$72,$01,$8b,$ed,$2e,$a2,$35    ; $8bf7

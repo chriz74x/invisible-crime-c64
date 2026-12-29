@@ -1,0 +1,159 @@
+; nucleo: pezzi nella zona $0000-$0fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $085c
+
+main_wait_loop
+    lda buffer_ready                    ; $085c  ad 6a b6
+    bne L_0810                          ; $085f  d0 af
+    lda tick_current                    ; $0861  ad 2c 09
+    cmp tick_last_rendered              ; $0864  cd 2e 09
+    beq L_0810                          ; $0867  f0 a7
+main_snapshot
+    lda tick_current                    ; $0869  ad 2c 09
+    sta tick_snapshot                   ; $086c  8d 2d 09
+    lda Shape                           ; $086f  ad 5d 83
+    sta bob_shape_script_value          ; $0872  8d 3f b6
+    lda WideMode                        ; $0875  ad 58 83
+    sta bob_wide_mode                   ; $0878  8d 40 b6
+    lda WorkbufferDrawCount             ; $087b  ad 5a 83
+    sta bob_draw_count                  ; $087e  8d 41 b6
+    jsr ysamp                           ; $0881  20 32 0e
+    nop                                 ; $0884  ea
+    nop                                 ; $0885  ea
+    nop                                 ; $0886  ea
+L_0887
+    jmp main_validate_snapshot          ; $0887  (le Y le calcola il motore dei bob)
+    !byte $00,$00,$05,$55,$56,$99,$65,$69                      ; $088a
+main_validate_snapshot
+    lda tick_current                    ; $0892  ad 2c 09
+    cmp tick_snapshot                   ; $0895  cd 2d 09
+    bne main_snapshot                   ; $0898  d0 cf
+    sta tick_last_rendered              ; $089a  8d 2e 09
+main_call_renderer
+    jmp bob_render                      ; $089d  torna a main_pronta o a main_wait_loop
+    !fill 19,$ea                        ; $08a0-$08b2 (controlli del vecchio renderer)
+main_pronta
+    lda #$01                            ; $08b3  a9 01
+    sta buffer_ready                    ; $08b5  8d 6a b6
+    jmp main_wait_loop                        ; $08b8  4c 5c 08
+    !byte $40                                                                ; $08bb
+irq_frame_entry
+    pha                                 ; $08bc  48
+    txa                                 ; $08bd  8a
+    pha                                 ; $08be  48
+    tya                                 ; $08bf  98
+    pha                                 ; $08c0  48
+!if TARGET = TARGET_REU {
+    jsr logo_quadro                     ; zm_top + seconda fila del logo
+} else {
+    jsr zm_top                          ; $08c1  20 46 8b
+}
+    nop                                 ; $08c4  ea
+    nop                                 ; $08c5  ea
+    lda legacy_raster_mode_flag         ; $08c6  ad 56 0c
+    beq irq_frame_body                  ; $08c9  f0 06
+    jsr L_0b3d                          ; $08cb  20 3d 0b  (mai eseguito)
+    jmp L_0926                          ; $08ce  4c 26 09  (mai eseguito)
+irq_frame_body
+    lda #$00                            ; $08d1  a9 00
+    sta vic_border_color                ; $08d3  8d 20 d0
+    sta vic_background_color            ; $08d6  8d 21 d0
+    lda buffer_ready                    ; $08d9  ad 6a b6
+    pha                                 ; $08dc  48
+    jsr bob_publish_ready               ; $08dd  20 dc b5
+    pla                                 ; $08e0  68
+    beq irq_frame_body_L0912            ; $08e1  f0 2f
+    lda MaskReadyTop                    ; $08e3  ad 5c 0c
+    sta scroll_y_top                    ; $08e6  8d 5a 0c
+    jmp L_08f2                          ; $08e9  4c f2 08
+    !byte $00,$00,$00,$00,$00,$00                                  ; $08ec
+L_08f2
+    clc                                 ; $08f2  18
+    adc #$00                            ; $08f3  69 00
+    jmp irq_frame_body_L08F8            ; $08f5  4c f8 08
+irq_frame_body_L08F8
+!if TARGET = TARGET_REU {
+    sta logo_y
+    jmp .k
+    !fill 15,$ea
+.k
+} else {
+    sta SPR0Y                           ; $08f8  8d 01 d0
+    sta vic_sprite1_y                   ; $08fb  8d 03 d0
+    sta vic_sprite2_y                   ; $08fe  8d 05 d0
+    sta vic_sprite3_y                   ; $0901  8d 07 d0
+    sta vic_sprite4_y                   ; $0904  8d 09 d0
+    sta vic_sprite5_y                   ; $0907  8d 0b d0
+    sta vic_sprite6_y                   ; $090a  8d 0d d0
+}
+    lda #$01                            ; $090d  a9 01
+    sta scroll_fascia_active            ; $090f  8d 58 0c
+irq_frame_body_L0912
+    jsr scroll_update_y                 ; $0912  20 00 bf
+    jsr scroll_tick                     ; $0915  20 cc 09
+    inc tick_current                    ; $0918  ee 2c 09
+    inc refresh_counter_lo              ; $091b  ee 2f 09
+    bne L_0923                          ; $091e  d0 03
+    inc refresh_counter_hi              ; $0920  ee 30 09
+L_0923
+    jsr frame_6639                      ; $0923  20 39 66
+L_0926
+    jmp irqexit                         ; $0926  4c e1 15
+    !byte $ea,$ea,$ea,$00,$00,$ff,$00,$00,$00,$00          ; $0929
+
+* = $0b1b
+
+raster_prepare_dispatch
+    jmp raster_select_phase             ; $0b1b  4c 00 0d
+    !byte $07,$20,$21,$23,$24,$19,$27,$41,$79,$44,$75,$19,$47,$4a,$00,$02 ; $0b1e
+    !byte $75,$e6,$31,$79,$de,$2e,$07,$20,$21,$23,$24,$19,$27,$a0,$19 ; $0b2e
+L_0b3d
+    slo $75                             ; $0b3d  07 75  (mai eseguito)
+    anc #$0c                            ; $0b3f  0b 0c  (mai eseguito)
+    slo $0210                           ; $0b41  0f 10 02  (mai eseguito)
+    adc $a5,x                           ; $0b44  75 a5  (mai eseguito)
+    and ($a0),y                         ; $0b46  31 a0  (mai eseguito)
+    sre $35                             ; $0b48  47 35  (mai eseguito)
+    slo $2f                             ; $0b4a  07 2f  (mai eseguito)
+    bmi L_0b80                          ; $0b4c  30 32  (mai eseguito)
+    rla ($19),y                         ; $0b4e  33 19  (mai eseguito)
+    rol $41,x                           ; $0b50  36 41  (mai eseguito)
+    adc $9f44,y                         ; $0b52  79 44 9f  (mai eseguito)
+    ora L_4a46+1,y                      ; $0b55  19 47 4a  (mai eseguito)
+    !byte $00,$02,$79,$de,$2e,$9f,$e6,$2e,$07,$00,$4b,$4d,$4e,$19,$51,$34 ; $0b58
+    !byte $a1,$37,$a0,$19,$3a,$3c,$00,$02,$a0,$8f,$2f,$a1,$df,$2e,$04,$66 ; $0b68
+    !byte $a5,$6a,$9d,$6e,$a4,$a3,$1d,$04                      ; $0b78
+L_0b80
+    sta $30f7,x                         ; $0b80  9d f7 30  (mai eseguito)
+    lax ($f7,x)                         ; $0b83  a3 f7  (mai eseguito)
+
+* = $0d00
+
+raster_select_phase
+    lda scroll_fascia_active            ; $0d00  ad 58 0c
+    beq raster_restore_frame_irq        ; $0d03  f0 4c
+    lda scroll_y_top                    ; $0d05  ad 5a 0c
+    and #$07                            ; $0d08  29 07
+    tax                                 ; $0d0a  aa
+
+* = $0d51
+
+raster_restore_frame_irq
+    lda #$bc                            ; $0d51  a9 bc
+    sta irq_vector_lo                   ; $0d53  8d fe ff
+    lda #$08                            ; $0d56  a9 08
+    sta irq_vector_hi                   ; $0d58  8d ff ff
+    lda #$00                            ; $0d5b  a9 00
+    sta legacy_raster_mode_flag         ; $0d5d  8d 56 0c
+    lda #$fc                            ; $0d60  a9 fc
+    sta vic_raster                      ; $0d62  8d 12 d0
+    rts                                 ; $0d65  60
+
+* = $0ee0
+
+d010_scroller
+    sta vic_sprite_x_msb                ; $0ee0  8d 10 d0
+    jmp scroll_x_update_aux_L0F10       ; $0ee3  4c 10 0f
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0ee6
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00          ; $0ef6

@@ -1,0 +1,10 @@
+; tabelle: pezzi nella zona $a000-$afff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $a9cc
+!if TARGET = TARGET_REU {               ; copione delle forme: fra palla (8) e banana (15) il morphing (9-14, 3 frame l'una)
+    !byte 8,8,4,8,8, 9,10,11,12,13,14,15, 14,13,12,11,10,9,8
+    !binary "dati/grezzi/img_a9cc_a9f9.bin",19,19
+} else {
+    !binary "dati/grezzi/img_a9cc_a9f9.bin",38,0
+}

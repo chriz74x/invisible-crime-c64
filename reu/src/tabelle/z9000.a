@@ -1,0 +1,7 @@
+; tabelle: pezzi nella zona $9000-$9fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $942e
+    !binary "dati/grezzi/img_942e_95ad.bin"    ; $942e-$95ad, 384 byte
+
+* = $9c9d

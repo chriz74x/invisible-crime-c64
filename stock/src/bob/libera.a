@@ -1,0 +1,824 @@
+!zone bob_libera
+; ============================================================================================
+; LA PALLA SENZA PASSO FISSO (solo stock)
+; cammina.a riusa l'immagine di prima spostata di una colonna, e puo' farlo solo ogni 3 passi d'onda (16,7 immagini al secondo).
+; Qui ogni colonna gia' composta ("striscia": bob q davanti, bob q+3 dietro) resta in RAM: l'immagine al passo p e' la copia delle
+; strisce p, p+3, ... p+51, e si puo' disegnare a qualunque passo. A ogni passo si compone una striscia sola, quella nuova.
+; I compositi stanno nell'anello 1-139 del set. Quelli uguali al carattere davanti o dietro non si fanno (lib_coppie.inc):
+; cosi' a 2 passi d'onda su 3 le colonne ci stanno su tutte le onde. Lo controlla verifica/anello_palla.py.
+; Dopo un cambio di forma ci sono solo le strisce dell'ombra, una ogni 3 passi: si va avanti di 3 (lib_rampa) e intanto si
+; compongono in ordine tutte le altre.
+; ============================================================================================
+LIB_MARGINE = 14                        ; compositi liberi per farne un'altra: quella in ordine e quella in cima
+LIB_ANTICIPO = 4                        ; strisce composte in anticipo
+LIB_TESTA = 52                          ; passi coperti da un'immagine
+z_st     = z_ps2                        ; striscia
+z_tab    = z_ug0                        ; 0 o 52: tabelle del buffer 0 o 1
+z_b20    = z_ug1                        ; 0 o 20
+z_quale  = z_conta
+z_x      = z_ug0+0                      ; (solo in "striscia")
+z_off    = z_ug1+0
+!source "src/bob/lib_coppie.inc"
+
+!zone
+* = $8d1f
+lib_render
+        ldy bob_set
+        lda pag_caratteri,y
+        sta z_pagchr
+        eor #$ff
+        sec
+        adc z_masc
+        sta z_mascr
+        bit z_scorta
+        bpl +
+        jsr lib_avvio
+        jmp .immagine
++       lda wave_phase_snapshot         ; quanti passi avanti e' la regia
+        lsr
+        sec
+        sbc lib_p
+        and #127
+        cmp #100
+        bcc +
+        lda #0                          ; siamo avanti noi
++       cmp #5
+        bcc +
+        lda #4
++       ldx lib_rampa
+        beq .libero
+        cmp #3
+        lda #3
+        bcs .passo
+        jmp .ozio
+.libero ldx lib_tutte
+        bne +
+        ldx lib_cp
+        beq ++
+        clc
+        adc #5
+++      tax
+        lda lib_passi,x
++       cmp #0
+        bne .passo
+        jmp main_wait_loop
+.passo  tax
+        clc
+        adc lib_p
+        and #127
+        sta lib_p
+        txa
+        clc
+        adc lib_cp
+        cmp #3
+        bcc +
+        sbc #3
++       sta lib_cp
+        lda lib_rampa
+        beq .manca
+        lda lib_p                       ; in rampa: la striscia in cima
+        clc
+        adc #51
+        and #127
+        jsr striscia
+        jsr lib_rincorre
+        bcc .immagine
+        lda #0
+        sta lib_rampa
+        beq .immagine
+.sotto  jsr lib_avanza
+.manca  jsr lib_copre
+        bcc .sotto
+.immagine
+        ldy buffer_work
+        sty buffer_ready_index
+        lda pag_schermo,y
+        sta z_pagsch
+        lda bob_valido,y
+        bne +
+        jsr astra_pulisci
++       jsr lib_segna
+        jsr lib_disegna                 ; (segna anche il buffer come valido)
+        lda #COLONNE_CAMMINA
+        jsr prepara_colonne
+        jmp pubblica
+.ozio   jsr lib_spazio
+        bcc .niente
+        jsr lib_avanza                  ; in rampa, fra un'immagine e l'altra
+        jsr lib_copre
+        bcc +
+        lda #0
+        sta lib_rampa
+        beq .niente
++       lda tick_current
+        cmp tick_snapshot
+        beq .ozio
+.niente jmp main_wait_loop
+!if * > $8e00 { !error "lib_render: ", * }
+
+!zone
+* = $ca51
+; C=1 se le strisce fatte in ordine coprono l'immagine lib_p
+lib_copre
+        lda lib_f
+        sec
+        sbc lib_p
+        and #127
+        cmp #LIB_TESTA
+        rts
+lib_tiene
+        lda bob_modo
+        cmp #BMODO_CAMMINA
+        bne +
+        lda bob_sagoma
+        ora bob_ferma
+        eor #1                          ; palla in movimento: Z=0
+        beq +
+        lda bob_sagoma
+        ora bob_ferma
+        beq .no
+        lda #0
++       rts
+.no     lda #1
+        rts
+lib_rincorre                            ; se l'immagine ha superato le strisce in ordine, si riparte da li'
+        jsr lib_copre
+        bcc +
+        cmp #64
+        bcc .si
+        ldx lib_p
+        inx
+        txa
+        and #127
+        sta lib_f
+        lda #1
+        sta lib_cf
+        clc
++       rts
+.si     sec
+        rts
+; compone la prossima striscia in ordine
+lib_avanza
+        lda lib_f
+        jsr striscia
+        ldx #1
+        lda lib_tutte
+        bne +
+        lda lib_cf                      ; 2 passi su 3: +1, +2, +1, +2...
+        eor #1
+        sta lib_cf
+        bne +
+        inx
++       txa
+        clc
+        adc lib_f
+        and #127
+        sta lib_f
+        rts
+!if * > $cac1 { !error "lib_avanza: ", * }
+!zone
+* = $b3bc
+!if * < bob_motore_fine { !error "lib_avvio sopra il motore" }
+; prima immagine dopo un cambio: strisce dai compositi preparati dall'ombra
+lib_avvio
+        lda bob_fase_onda
+        sta lib_p
+        sta lib_f
+        lda z_nuovo                     ; i compositi dell'ombra sono di fila nell'anello, da qui (ombra_codici non vale gia' piu')
+        jsr astra_usa
+        bne .pronte
+-       stx z_conta
+        lda lib_f
+        jsr striscia
+        lda lib_f
+        clc
+        adc #3
+        and #127
+        sta lib_f
+        ldx z_conta
+        inx
+        cpx #18
+        bne -
+.pronte lda bob_dopo
+        sta z_nuovo
+        lda #0
+        sta z_scorta
+        sta lib_cp
+        sta lib_tutte
+        lda #1
+        sta lib_cf
+        sta lib_rampa
+        ldx lib_p
+        inx
+        txa
+        and #127
+        sta lib_f
+        rts                             ; (lib_tutte=1 tutti i passi: ci starebbe solo $942e, ma non e' piu' fluido e costa di piu')
+lib_p     !byte 0                       ; passo dell'ultima immagine
+lib_f     !byte 0                       ; prossima striscia da comporre in ordine
+lib_cp    !byte 0                       ; lib_p modulo 3 (0 o 1), contato dall'avvio
+lib_cf    !byte 0                       ; lo stesso per lib_f
+lib_rampa !byte 0
+lib_tutte !byte 0
+lib_passi !byte 0,1,1,3,4, 0,0,2,3,3    ; passo permesso piu' lungo, da classe 0 e da classe 1
+!if * > $b454 { !error "lib_avvio: ", * }
+
+!zone
+* = $ea3c
+; compone la striscia del passo A: meta' sinistra del bob A+3, sopra la meta' destra del bob A
+striscia
+        tay
+        and #63
+        sta z_k
+        tax
+        lda st_lo,x
+        sta z_st
+        lda st_hi,x
+        sta z_st+1
+        lda (z_onda),y
+        tax
+        lda tab32_riga,x
+        sta z_diff
+        lda tab32_sotto,x
+        sta z_x
+        lda tab32_fondo,x
+        sta z_fondo
+        tya
+        clc
+        adc #3
+        and #127
+        tay
+        lda (z_onda),y
+        tax
+        lda tab32_sotto,x
+        sta z_sotto2
+        ldy z_k
+        lda tab32_fondo,x
+        cmp z_fondo
+        bcs +
+        lda z_fondo
++       sta st_fondo,y
+        sta z_fondo
+        lda tab32_riga,x
+        sta z_cima
+        cmp z_diff
+        bcc +
+        lda z_diff
++       sta st_cima,y
+        sta z_tmp
+        lda z_cima                      ; righe vuote sopra il bob dietro (e' il davanti che sale)
+        sec
+        sbc z_tmp
+        asl
+        tay
+        beq +
+        lda #0
+-       dey
+        sta (z_st),y
+        bne -
+        lda z_cima
+        sec
+        sbc z_tmp
+        asl
+        tay
++       ldx z_sotto2
+!for .j,0,7 {
+        lda mappe+.j*8,x
+        sta (z_st),y
+        iny
+}
+        cpx #33-PALLA_RIGHE
+        bcc +
+        lda mappe+64,x
+        sta (z_st),y
+        iny
+        lda mappe+72,x
+        sta (z_st),y
+        iny
++       sty z_off                       ; ...e sotto
+        lda z_fondo
+        sec
+        sbc z_tmp
+        asl
+        adc #2
+        tay
+        lda #0
+-       cpy z_off
+        beq +
+        dey
+        sta (z_st),y
+        bne -                           ; (Y non arriva a 0)
++       jmp striscia_davanti
+!if * > $eb00 { !error "striscia: ", * }
+
+!macro lib_cella .j {
+        lda mappe+80+.j*8,x
+        beq .n
+        ldy #.j
+        cmp z_opachi
+        bcs .s
+        sta z_codice
+        lda (z_st),y
+        beq .f
+        jsr lib_componi
+        ldy #.j
+        bne .s
+!if .j=0 { beq .s }
+.f      lda z_codice
+.s      sta (z_st),y
+.n      ldx z_x
+}
+!zone
+* = $c003
+striscia_celle
+        ldx z_x
+!for .j,0,7 { +lib_cella .j }
+        jmp .quinta
+!if * > $c100 { !error "striscia_davanti: ", * }
+* = $85af
+.quinta cpx #33-PALLA_RIGHE              ; la quinta riga serve solo se la sagoma sborda
+        bcc striscia_fatta
+        +lib_cella 8
+        +lib_cella 9
+striscia_fatta
+        ldy z_k
+        lda st_cod,y
+        cmp z_nuovo
+        bne +
+        lda #0
+        sta st_cod,y
++       rts
+!if * > $8602 { !error "striscia_quinta: ", * }
+
+!zone
+* = $e960
+striscia_davanti
+        ldx z_k
+        lda z_nuovo
+        sta st_cod,x
+        lda z_diff                      ; davanti: da qui z_st conta dalla sua riga
+        sec
+        sbc z_tmp
+        asl
+        clc
+        adc z_st
+        sta z_st
+        bcc +
+        inc z_st+1
++       jmp striscia_celle
+!if * > $e9ae { !error "striscia_davanti: ", * }
+
+; In rampa l'anello contiene strisce nate in disordine. A ogni immagine si cerca il composito piu' vecchio che usa: finche' lei e'
+; in mostra si compone in anticipo solo se l'anello non gli arriva addosso.
+!zone
+* = $bca0
+lib_segna
+        lda lib_rampa
+        beq .no
+        lda lib_g1
+        sta lib_g0                      ; (dell'immagine prima: forse e' ancora lei in mostra)
+        lda #0
+        sta z_tmp                       ; eta' massima
+        lda lib_p
+        ldx #18
+.c      and #63
+        tay
+        pha
+        lda st_cod,y
+        beq ++                          ; nessun composito
+        lda z_nuovo
+        clc
+        sbc st_cod,y                    ; eta' - 1
+        bcs +
+        adc #PALLA_BASE-1
++       cmp z_tmp
+        bcc +
+        sta z_tmp
+        lda st_cod,y
+        sta lib_g1
+++
++       pla
+        clc
+        adc #3
+        dex
+        bne .c
+.no     rts
+lib_spazio                              ; C=1: c'e' posto per un'altra striscia
+        lda lib_g0
+        sec
+        sbc z_nuovo
+        bcs +
+        adc #PALLA_BASE-1
++       cmp #LIB_MARGINE
+        rts
+lib_g0  !byte 0
+lib_g1  !byte 0
+!if * > $bd03 { !error "lib_segna: ", * }
+
+!zone
+* = $92b0
+lib_dopo
+        lda #1
+        sta buffer_ready
+        jsr ombra_passo                 ; quota fissa: a ogni immagine un pezzo della forma che viene dopo
+        lda bob_modo
+        cmp #BMODO_CAMMINA
+        bne .via
+        lda bob_sagoma
+        ora bob_ferma
+        bne .via
+        ; Quando la regia ha gia' chiesto altro, diamo precedenza all'ombra.
+        lda Shape
+        cmp #8
+        bne .via
+-       lda lib_rampa
+        bne .rampa
+        lda lib_f                       ; al massimo LIB_ANTICIPO passi avanti
+        sec
+        sbc lib_p
+        and #127
+        cmp #LIB_TESTA+LIB_ANTICIPO
+        bcs .via
+.uno    jsr lib_avanza
+        jmp -
+.rampa  jsr lib_copre
+        bcs .via
+        jsr lib_spazio
+        bcc .via
+        lda buffer_ready
+        bne .uno
+.via    jsr ombra_passo                 ; gia' avanti quanto basta: il tempo che resta lo usa l'ombra (la prossima forma)
+        jmp main_wait_loop
+!if * > $9300 { !error "lib_dopo: ", * }
+
+!zone
+* = $8c6b
+; z_codice davanti, Y dietro: torna in A il carattere giusto, componendolo solo se serve
+lib_componi
+        tay
+        ldx z_codice
+        lda lib_plo-PALLA_BASE,x
+        sta z_p
+        lda lib_phi-PALLA_BASE,x
+        sta z_p+1
+        lda (z_p),y
+        cmp #12
+        bcc .altri
+        ora #$80
+        cmp z_codice
+        bne .fai
+        lda (z_p),y
+        bmi .davanti
+        tya
+        rts
+.davanti
+        lda z_codice
+        rts
+.altri  tax
+        beq .fai
+        lda lib_altri,x
+        rts
+.fai    ldx z_codice
+        jmp componi
+
+; colonna Y (0 o 19): mezzo bob solo
+lib_mezza
+        sty z_quale
+        tya
+        asl
+        sta z_col
+        tya
+        clc
+        adc z_b20
+        tax
+        jsr estremi
+        lda z_fondo
+        sta z_sopra
+        lda z_cima
+        sta z_diff
+        cmp cam_cima,x
+        beq +
+        bcc +
+        jsr lib_sopra
++       lda z_sopra
+        cmp cam_fondo,x
+        bcs +
+        jsr lib_sotto
++       lda z_diff
+        sta cam_cima,x
+        lda z_sopra
+        sta cam_fondo,x
+        ldy z_quale
+        jmp colonna
+!if * > $8d02 { !error "lib_componi: ", * }
+
+!zone
+* = $873f
+!macro lib_bob .k {
+        lda (z_onda),y
+        tax
+        lda tab32_riga,x
+        sta RIGA+.k
+        lda tab32_sotto,x
+        sta SOTTO+.k
+        lda tab32_fondo,x
+        sta FONDO+.k
+}
+lib_disegna
+        ldx #0
+        ldy #0
+        lda buffer_work
+        beq +
+        ldx #26
+        ldy #20
++       stx z_tab
+        sty z_b20
+        ldy buffer_work
+        lda #1
+        sta bob_valido,y
+        sta bob_disegno,y               ; (= BMODO_CAMMINA)
+        lda lib_p
+        clc
+        adc #3                          ; la mira parte un passo di colonna piu' avanti
+        and #127
+        sta bob_fase_onda               ; per l'ombra
+        ldy lib_p
+        +lib_bob 0
+        tya
+        clc
+        adc #54
+        and #127
+        tay
+        +lib_bob 18
+        ldy #0
+        jsr lib_mezza
+        ldy #19
+        jsr lib_mezza
+        lda lib_p
+        and #63
+        sta z_conta
+        ldx z_b20
+        inx
+        stx z_k
+        lda #2
+        sta z_col
+lib_uscita jmp lib_colonne
+!if * > $87b3 { !error "lib_disegna: ", * }
+
+!macro copia_striscia {
+        ldx z_k                         ; colonna + 0 o 20
+        cmp cam_cima,x                  ; righe rimaste sopra
+        beq +
+        bcc +
+        jsr lib_sopra
++       lda z_sopra
+        cmp cam_fondo,x                 ; e sotto
+        bcs +
+        jsr lib_sotto
++       lda z_diff
+        sta cam_cima,x
+        clc
+        adc z_tab
+        tay
+        lda z_sopra
+        sta cam_fondo,x
+        sec
+        sbc z_diff
+        tax                             ; righe - 1
+        lda fin_lo,y
+        sbc dodici,x                    ; (C=1) si entra a tante righe dalla fine
+        sta .j+1
+        lda fin_hi,y
+        sbc #0
+        sta .j+2
+        lda salto,y
+        clc
+        adc z_col
+        ldy ultimo,x
+        tax
+.j      jsr $ffff
+}
+!zone
+* = $bd5e
+lib_colonne                             ; colonne 1-18, dalle strisce lib_p, lib_p+3...
+.giro   ldy z_conta
+        lda st_lo,y
+        sta z_st
+        lda st_hi,y
+        sta z_st+1
+        lda st_fondo,y
+        sta z_sopra
+        lda st_cima,y
+        sta z_diff
+        +copia_striscia
+        lda z_conta
+        clc
+        adc #3
+        and #63
+        sta z_conta
+        inc z_k
+        lda z_col
+        adc #2                          ; (C=0)
+        sta z_col
+        cmp #38
+        bne .giro
+        rts
+!if * > $be00 { !error "lib_colonne: ", * }
+
+!zone
+* = $8b77
+lib_sopra                               ; da cam_cima a min(fondo vecchio, cima nuova - 1)
+        lda cam_fondo,x
+        cmp z_diff
+        bcc +
+        lda z_diff
+        sbc #1
++       sta z_fondo
+        ldy cam_cima,x
+                                        ; (colonna vuota = 24-0: qui non arriva mai)
+; Pulisci i due caratteri per riga con il codice gia' srotolato.
+; puli0 resta nella stessa pagina, puli1 puo' attraversarla.
+.riga
+        stx z_tmp
+        ldx z_fondo
+        lda z_tab
+        bne .secondo
+        lda puli0_lo,y
+        sta .p0+1
+        lda puli0_lo+1,x
+        sta .e0+1
+        sta .r0+1
+        lda #$60
+.e0     sta puli0
+        lda #0
+        ldx z_col
+.p0     jsr puli0
+        lda #$9d
+.r0     sta puli0
+        ldx z_tmp
+        rts
+.secondo
+        lda puli1_lo,y
+        sta .p1+1
+        lda puli1_hi,y
+        sta .p1+2
+        lda puli1_lo+1,x
+        sta .e1+1
+        sta .r1+1
+        lda puli1_hi+1,x
+        sta .e1+2
+        sta .r1+2
+        lda #$60
+.e1     sta puli1
+        lda #0
+        ldx z_col
+.p1     jsr puli1
+        lda #$9d
+.r1     sta puli1
+        ldx z_tmp
+        rts
+lib_sotto                               ; da max(cima vecchia, fondo nuovo + 1) al fondo vecchio
+        lda cam_fondo,x
+        sta z_fondo
+        ldy z_sopra
+        iny
+        tya
+        cmp cam_cima,x
+        bcs .riga
+        ldy cam_cima,x
+        jmp .riga
+!if * > $8c02 { !error "lib_sopra: ", * }
+
+; blocchi di righe: dall'ultima alla prima, 12 byte l'una. X = colonna + 40*(cima modulo 6), Y = ultimo byte della striscia
+!macro lib_dis .scr,.n {
+!for .r,1,.n {
+        lda (z_st),y
+        sta .scr+(.n-.r)*40+1,x
+        dey
+        lda (z_st),y
+        sta .scr+(.n-.r)*40,x
+        dey
+}
+}
+!zone
+* = $7341
+        +lib_dis $4000,9
+fine00  rts
+        +lib_dis $4000+240,9
+fine01  rts
+salto   !for .i,0,51 { !byte ((.i%26)%6)*40 }
+dodici  !for .i,1,9 { !byte .i*12 }
+ultimo  !for .i,1,9 { !byte .i*2-1 }
+!if * > $746f { !error "dis0: ", * }
+* = $23f6
+        +lib_dis $4400,9
+fine10  rts
+        +lib_dis $4400+240,9
+fine11  rts
+!if * > $252f { !error "dis1: ", * }
+* = $866d
+        +lib_dis $4000+480,9
+fine02  rts
+!if * > $8702 { !error "dis2: ", * }
+* = $7d8e
+        +lib_dis $4400+480,9
+fine12  rts
+!if * > $7e00 { !error "dis3: ", * }
+* = $759a
+        +lib_dis $4000+720,7
+fine03  rts
+!if * > $75fc { !error "dis4: ", * }
+* = $7e9f
+        +lib_dis $4400+720,7
+fine13  rts
+!if * > $7f00 { !error "dis5: ", * }
+!macro lib_fin .alto { !for .i,0,51 {
+!if (.i%26)<6 { !set .a = fine00 } else { !if (.i%26)<12 { !set .a = fine01 } else { !if (.i%26)<18 { !set .a = fine02 } else { !set .a = fine03 } } }
+!if .i>25 { !if (.i%26)<6 { !set .a = fine10 } else { !if (.i%26)<12 { !set .a = fine11 } else { !if (.i%26)<18 { !set .a = fine12 } else { !set .a = fine13 } } } }
+        !byte (.a>>.alto)&255
+} }
+* = $8892
+fin_lo  +lib_fin 0
+fin_hi  +lib_fin 8
+!if * > $8901 { !error "fin_lo: ", * }
+
+; compositi dell'ombra: z_codice davanti, Y dietro. Per la palla in movimento si saltano quelli gia' nel set, come in lib_componi
+!zone
+* = $bea4
+lib_filtro
+        lda ombra_sag
+        bne .fai
+        lda ombra_onda+1
+        cmp #$97                        ; $97c8, piatta: la disegna cammina.a, che li vuole tutti
+        beq .fai
+        ldx z_codice
+        lda lib_plo-PALLA_BASE,x
+        sta z_pa
+        lda lib_phi-PALLA_BASE,x
+        sta z_pa+1
+        lda (z_pa),y
+        beq .fai
+        cmp #12
+        bcc +
+        ora #$80
+        cmp z_codice
+        beq +
+.fai    jmp ombra_componi
++       rts
+!if * > $bf00 { !error "lib_filtro: ", * }
+
+; 64 strisce da 18 byte (9 righe per 2), sparse nei buchi
+!macro lib_posto .alto { !for .i,0,63 {
+!if .i<14 { !byte (($2582+.i*18)>>.alto)&255 } else {
+!if .i<28 { !byte (($2713+(.i-14)*18)>>.alto)&255 } else {
+!if .i<37 { !byte (($3ebf+(.i-28)*18)>>.alto)&255 } else {
+!if .i<41 { !byte (($87b3+(.i-37)*18)>>.alto)&255 } else {
+!if .i<49 { !byte (($6d3e+(.i-37)*18)>>.alto)&255 } else {
+!if .i<59 { !byte (($6f3f+(.i-49)*18)>>.alto)&255 } else {
+            !byte (($8555+(.i-59)*18)>>.alto)&255 }}}}}}
+}}
+!zone
+* = $0753
+st_lo   +lib_posto 0
+st_hi   +lib_posto 8
+!zone
+* = $bf4a
+st_cima  !fill 64,0
+st_fondo !fill 64,0
+!if * > $bfd7 { !error "st_fondo: ", * }
+* = $b48c
+st_cod   !fill 64,0                     ; primo composito
+!if * > $b4d8 { !error "st_cod: ", * }
+; (dichiarate perche' le scene non ci scrivano)
+!zone
+* = $2582
+!fill 252,0
+!zone
+* = $2713
+!fill 252,0
+!zone
+* = $3ebf
+!fill 162,0
+!zone
+* = $87b3
+!fill 72,0                              ; (al loro posto c'e' un pezzo del logo)
+!if * > $87fd { !error "strisce spostate: ", * }
+* = $6d86
+!fill 144,0
+!zone
+* = $6f3f
+!fill 180,0
+!zone
+* = $8555
+!fill 90,0
+
+; un punto in piu' nei due disegni delle stelle, senza costo (l'originale Amiga ne ha circa una ogni 8 righe)
+!zone
+* = $09f9
+stelle_in_piu
+        sta $4c3c
+        lda #$06
+        sta $4c26
+        sta $4e1a
+        rts
+!if * > $0a29 { !error "stelle_in_piu: ", * }

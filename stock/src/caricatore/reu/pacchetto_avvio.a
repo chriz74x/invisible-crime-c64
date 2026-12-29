@@ -1,0 +1,121 @@
+!cpu 6510
+!source "build/reu_offsets.inc"
+; Avvio dalla REU precaricata. Il programma di avvio copia questo pacchetto in $C000 e salta qui.
+; Mette ic (schermata AmigaDOS) in $0801, ne sostituisce il LOAD di KINST con un'attesa animata,
+; poi al posto di Krill installa il caricatore REU e prosegue col caricatore di ic ($0334).
+REU_CMD = $df01
+REU_C64 = $df02
+REU_REU = $df04
+REU_LEN = $df07
+REU_CTL = $df0a
+FETCH   = $91
+
+* = $c000
+start
+        lda #0
+        sta REU_CTL
+        ldx #6                          ; la schermata del video, dalla REU a $c800
+-       lda depa_dma,x
+        sta REU_C64,x
+        dex
+        bpl -
+        lda #FETCH
+        sta REU_CMD
+        jsr $c800                       ; poi ic carica il demo senza farsi vedere
+        lda #<IC_REU; ic dalla REU -> $0801
+        sta REU_REU
+        lda #>IC_REU
+        sta REU_REU+1
+        lda #(IC_REU >> 16)
+        sta REU_REU+2
+        lda #<$0801
+        sta REU_C64
+        lda #>$0801
+        sta REU_C64+1
+        lda #<IC_LEN
+        sta REU_LEN
+        lda #>IC_LEN
+        sta REU_LEN+1
+        lda #FETCH
+        sta REU_CMD
+        lda #0; ic: bordo e fondo neri, schermo spento
+        sta $08ab
+        lda #$0b
+        sta $08c0
+        ldx #rimetti_len-1              ; ic: finiti i file, i blocchi tornano da 4 byte (al posto di due attese a vuoto)
+-       lda rimetti,x
+        sta $09fa,x
+        dex
+        bpl -
+        lda #<fakeload; ic: LOAD "KINST" -> attesa animata
+        sta $090d
+        sta $082d
+        lda #>fakeload
+        sta $090e
+        sta $082e
+        lda #<start2; ic: JMP $2D70 -> avvio del demo
+        sta $0830
+        sta $0920
+        lda #>start2
+        sta $0831
+        sta $0921
+        jmp $080d
+
+; il LOAD finto di ic: niente attesa (lo schermo e' spento), solo i valori che lascia un caricamento finito
+fakeload
+        lda #$2e
+        sta $af
+        lda #$02
+        sta $ae
+        ldx #$02
+        ldy #$2e
+        clc
+        rts
+
+; equivalente dello stub di kinst, con il caricatore REU al posto di Krill
+start2
+        lda #$36
+        sta $01
+        lda #$0b
+        sta $d011
+        lda #$7f
+        sta $dc0d
+        lda $dc0d
+        lda #$08
+        sta $ba
+        ldx #0
+.c1    lda reuload,x
+        sta $0200,x
+        inx
+        cpx #reuload_len
+        bne .c1
+        lda #$ff                        ; all'avvio il demo non gira: blocchi da 255 byte invece di 4
+        sta CARICA_CMP
+        sta CARICA_BLOCCO
+        lda #$00
+        sta $02fe
+        lda #$c2
+        sta $01bf
+        lda #$f0
+        sta $01be
+        lda #$20
+        sta $01bd
+        lda #$00
+        sta $01bc
+        sta $01bb
+        sta $01ba
+        jmp $0334
+
+
+rimetti lda #5
+        sta CARICA_CMP
+        lda #4
+        sta CARICA_BLOCCO
+-       bit $d011
+        bpl -
+rimetti_len = * - rimetti
+
+depa_dma !byte $00,$c8, $00,$d0,$0f, $00,$08       ; C64 $c800, REU $0fd000, $800 byte
+reuload
+    !binary "build/reuload.bin"
+reuload_len = * - reuload

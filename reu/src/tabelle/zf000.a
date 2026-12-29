@@ -1,0 +1,6 @@
+; tabelle: pezzi nella zona $f000-$ffff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $fa2e
+
+    !binary "dati/grezzi/img_fa2e_fbff.bin"    ; $fa2e-$fbff, 466 byte

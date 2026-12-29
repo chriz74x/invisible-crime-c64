@@ -1,0 +1,146 @@
+!zone rombo2
+; ============================================================================================
+; ROMBO DELLA D64: cinque linee dietro ai bob, sprite 4 e 5 (righe 83-103, X 136 e 184, 96 pixel in tutto)
+; Sopra la fascia questi due sprite non servono a nessuno, e la fascia riscrive tutti i loro registri: basta metterli a posto a riga
+; 255 (rombo_pronto), quando la fascia e' passata. L'unica cosa in comune e' $d026, che serve anche al mondo quando sta sopra la fascia:
+; chiaro da riga 71, arancio da riga 119, con le due stelle che ci sono gia'.
+; Le linee si vedono attraverso i punti "01" dei bob (bianco e giallo): per il VIC sono sfondo. Per bucarle serve la REU.
+; ============================================================================================
+ROMBO_BLOCCHI = $4b00
+ROMBO_PRIMO2  = 1754                    ; frame: 35 secondi, poi 25 a tinta come sull'Amiga
+ROMBO_POI2    = 1253
+* = $21dd
+rombo_pronto                            ; dopo la riga 255: prima il VIC puo' star ancora disegnando questi sprite in fondo alla fascia
+        pha
+        lda rombo_lo
+        bne +
+        dec rombo_hi
+        bmi .cambia
++       dec rombo_lo
+.metti  lda rombo_tinta
+        beq .spento
+        sta $d02b
+        sta $d02c
+        lda rombo_chiaro
+        sta $d026
+        jmp .posti
+.spento lda #$80
+        sta rombo_acceso
+        pla
+        rts
+.cambia lda #<ROMBO_POI2
+        sta rombo_lo
+        lda #>ROMBO_POI2
+        sta rombo_hi
+        inc rombo_quale
+        jmp .tinta
+!if * > $223e { !error "rombo_frame: ", * }
+* = $1a6b
+.posti  lda #$b0
+        sta rombo_acceso
+        lda #82
+        sta $d009
+        sta $d00b
+        lda #136
+        sta $d008
+        lda #184
+        sta $d00a
+        lda #<(ROMBO_BLOCCHI/64)
+        sta $43fc
+        sta $47fc
+        lda #<(ROMBO_BLOCCHI/64)+1
+        sta $43fd
+        sta $47fd
+        jmp .bit
+!if * > $1aad { !error "rombo posti: ", * }
+* = $8fbd
+.bit    lda #$30
+        ora $d01c
+        sta $d01c
+        lda #$30
+        ora $d01b
+        sta $d01b
+        lda #$30
+        ora $d01d
+        sta $d01d
+        lda #$b0
+        sta $d015
+        pla
+        rts
+.tinta  tya
+        pha
+        lda rombo_quale
+        and #3
+        tay
+        lda .scuri,y
+        sta rombo_tinta
+        lda .chiari,y
+        sta rombo_chiaro
+        pla
+        tay
+        jmp .metti
+!if * > $9000 { !error "rombo bit: ", * }
+* = $0a2c
+rombo_accende                           ; al posto di "sta $d015" della prima stella: A = $80, o $8f con il mondo sopra la fascia
+        jsr rombo_se
+        ora rombo_acceso
+        sta $d015
+        jmp rombo_tardi
+rombo_luce                              ; stella di riga 71
+        sta $d010
+        lda rombo_chiaro
+        sta $d026
+        rts
+rombo_mondo                             ; stella di riga 119
+        sta $d010
+        lda #8
+        sta $d026
+        rts
+.chiari !byte $0e,$0d,$0a,$08           ; blu, verde, rosso, spento
+.scuri  !byte $06,$05,$02,0
+rombo_chiaro !byte $0e
+rombo_tinta  !byte $06                  ; tinta scura, 0 = spento
+rombo_quale  !byte 0
+rombo_lo     !byte <ROMBO_PRIMO2
+rombo_hi     !byte >ROMBO_PRIMO2
+rombo_acceso !byte $80                  ; $d015 fuori dalla fascia
+!if * > $0a79 { !error "rombo dati: ", * }
+* = $18c6
+rombo_arancio                           ; A = 8: colore del mondo, dal mondo stesso
+        jsr rombo_se
+        bit $d011
+        bmi .si
+        lda $d012
+        cmp #106
+        lda #8
+        bcs .si
+        lda rombo_chiaro
+.si     sta $d026
+        rts
+!if * > $18ff { !error "rombo arancio: ", * }
+* = $0e86
+rombo_tardi                             ; A = $d015. Frame in ritardo: le stelle di riga 71 e 119 saltano, e il mondo sopra la fascia
+        lsr                             ; resterebbe col colore del rombo: glielo rimette rombo_musica
+        bcc .via                        ; (bit 0: c'e' il mondo sopra)
+        lda $d011
+        bmi .via
+        lda $d012
+        cmp #64
+        bcc .via
+        inc rombo_debito
+.via    rts
+rombo_debito !byte 0
+rombo_musica                            ; al posto di zm_call in coda al frame (interrupt abilitati)
+        jsr zm_call
+        lda rombo_debito
+        beq .via
+        lda #0
+        sta rombo_debito
+-       lda $d012                       ; il rombo finisce a riga 103
+        cmp #104
+        bcc -
+        lda #8
+        sta $d026
+        rts
+!if * > $0ec5 { !error "rombo tardi: ", * }
+!source "src/rombo/rombo2_dati.inc"

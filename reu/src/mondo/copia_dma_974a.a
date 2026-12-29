@@ -1,0 +1,40 @@
+; Versione REU, parte 1: scelta del blocco. Entrata come la copia CPU:
+; A = riga sorgente (bit 7 = prima riga mascherata), Y = 0 (meta' alta) o 64 (meta' bassa).
+; Blocchi in REU: banchi 2-5 meta' alta (2 + riga blu/vuota + 2*T>=207), 6-7 meta' bassa.
+dma_copy
+    cpy #0
+    bne dma_second
+dma_firstkey
+    cmp #0                      ; operando = ultima riga alta copiata ($974f)
+    beq dma_ready
+    sta dma_firstkey+1
+    ldx #2
+    jmp dma_y0
+dma_second
+    cmp #21                     ; operando = ultima riga bassa copiata
+    beq dma_ready
+    sta dma_second+1
+    ldx #6
+    ldy dma_firstkey+1
+    cpy #180
+    bcc +
+    inx
++   ldy #4
+    jmp dma_xfer
+dma_ready
+    rts
+dma_y0
+    pha
+    lda $66ff                   ; riga 0 vuota (1) o blu
+    cmp #1
+    bne +
+    inx
++   lda $0c5a                   ; T >= 207: le righe ricominciano
+    cmp #207
+    bcc +
+    inx
+    inx
++   pla
+    ldy #0
+    jmp dma_xfer
+    !byte $bb,$97              ; $9789-$978a: resto della vecchia copia, non usato

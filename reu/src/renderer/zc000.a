@@ -1,0 +1,76 @@
+; renderer: pezzi nella zona $c000-$cfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $c2f0
+
+lthread
+    jsr fetch                           ; $c2f0  20 04 80
+    asl                                 ; $c2f3  0a
+    tax                                 ; $c2f4  aa
+    lda L_c2fd,x                        ; $c2f5  bd fd c2
+    pha                                 ; $c2f8  48
+    lda L_c2fc,x                        ; $c2f9  bd fc c2
+L_c2fc
+    pha                                 ; $c2fc  48
+L_c2fd
+    rts                                 ; $c2fd  60
+    !byte $24,$c3,$43,$c3,$56,$c3,$69,$c3,$77,$c3,$13,$c3,$13,$c3,$ad,$95 ; $c2fe
+    !byte $f5,$95,$e6,$95,$4f,$07                                  ; $c30e
+op7
+    jsr fetch                           ; $c314  20 04 80
+    pha                                 ; $c317  48
+    jsr fetch                           ; $c318  20 04 80
+    sta fetch+2                         ; $c31b  8d 06 80
+    pla                                 ; $c31e  68
+    sta fetch+1                         ; $c31f  8d 05 80
+    jmp lthread                         ; $c322  4c f0 c2
+op1
+    jsr fetch                           ; $c325  20 04 80
+    sta w1_83a9                         ; $c328  8d a9 83
+    jsr fetch                           ; $c32b  20 04 80
+    sta w2_83aa                         ; $c32e  8d aa 83
+L_c331
+    lda wave_snapshot_ptr_lo            ; $c331  ad f9 48
+    cmp w1_83a9                         ; $c334  cd a9 83
+    bne L_c331                          ; $c337  d0 f8
+    lda wave_snapshot_ptr_hi            ; $c339  ad fa 48
+    cmp w2_83aa                         ; $c33c  cd aa 83
+    bne L_c331                          ; $c33f  d0 f0
+    jmp lthread                         ; $c341  4c f0 c2
+op2
+    jsr fetch                           ; $c344  20 04 80
+    sta w1_83a9                         ; $c347  8d a9 83
+L_c34a
+    lda bob_shape_script_value          ; $c34a  ad 3f b6
+    and #$0f                            ; $c34d  29 0f
+    cmp w1_83a9                         ; $c34f  cd a9 83
+    bne L_c34a                          ; $c352  d0 f6
+    jmp lthread                         ; $c354  4c f0 c2
+op3
+    jsr fetch                           ; $c357  20 04 80
+    sta w1_83a9                         ; $c35a  8d a9 83
+L_c35d
+    lda bob_shape_script_value          ; $c35d  ad 3f b6
+    and #$0f                            ; $c360  29 0f
+    cmp w1_83a9                         ; $c362  cd a9 83
+    beq L_c35d                          ; $c365  f0 f6
+    jmp lthread                         ; $c367  4c f0 c2
+op4
+    jsr fetch                           ; $c36a  20 04 80
+    eor #$ff                            ; $c36d  49 ff
+    and LOADED                          ; $c36f  2d a8 83
+    sta LOADED                          ; $c372  8d a8 83
+    jmp lthread                         ; $c375  4c f0 c2
+op5
+    jsr fetch                           ; $c378  20 04 80
+    ora LOADED                          ; $c37b  0d a8 83
+    sta LOADED                          ; $c37e  8d a8 83
+    jmp lthread                         ; $c381  4c f0 c2
+* = $cd40
+
+S2_pc48
+
+* = $cffd
+
+flat_done
+    jmp render_fine                     ; $cffd  4c 64 b2

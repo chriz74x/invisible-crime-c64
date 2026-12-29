@@ -1,0 +1,6 @@
+!zone bob_comune_reu
+; pezzi di comune.a che servono anche alla versione REU
+* = $28eb
+regia_onda_hi
+        sta engine_wave_pointer_hi
+        rts

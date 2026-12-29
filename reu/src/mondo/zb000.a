@@ -1,0 +1,91 @@
+; mondo: pezzi nella zona $b000-$bfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $b825
+
+start
+    jsr star_init                       ; $b825  20 3e 22
+    lda #$00                            ; $b828  a9 00
+    sta $dd0e                           ; $b82a  8d 0e dd
+    sta $dd0f                           ; $b82d  8d 0f dd
+    lda #$66                            ; $b830  a9 66
+    sta nmi_vector_lo                   ; $b832  8d fa ff
+    lda #$b8                            ; $b835  a9 b8
+    sta nmi_vector_hi                   ; $b837  8d fb ff
+    lda #$c7                            ; $b83a  a9 c7
+    sta $dd04                           ; $b83c  8d 04 dd
+    sta $dd06                           ; $b83f  8d 06 dd
+    lda #$4c                            ; $b842  a9 4c
+    sta $dd05                           ; $b844  8d 05 dd
+    sta $dd07                           ; $b847  8d 07 dd
+    lda cia2_irq_control                ; $b84a  ad 0d dd
+    lda #$91                            ; $b84d  a9 91
+w1
+    cmp vic_raster                      ; $b84f  cd 12 d0
+    bne w1                              ; $b852  d0 fb
+    lda #$11                            ; $b854  a9 11
+    sta $dd0e                           ; $b856  8d 0e dd
+    lda #$e3                            ; $b859  a9 e3
+w2
+    cmp vic_raster                      ; $b85b  cd 12 d0
+    bne w2                              ; $b85e  d0 fb
+    lda #$11                            ; $b860  a9 11
+    sta $dd0f                           ; $b862  8d 0f dd
+    rts                                 ; $b865  60
+nmi
+    pha                                 ; $b866  48
+    lda $01                             ; $b867  a5 01
+    pha                                 ; $b869  48
+    lda #$35                            ; $b86a  a9 35
+    sta $01                             ; $b86c  85 01
+    lda cia2_irq_control                ; $b86e  ad 0d dd
+    and #$02                            ; $b871  29 02
+    beq switch                          ; $b873  f0 03
+    jmp restore                         ; $b875  4c 3b f0
+switch
+    txa                                 ; $b878  8a
+    pha                                 ; $b879  48
+    tya                                 ; $b87a  98
+    pha                                 ; $b87b  48
+step
+    lda #$00                            ; $b87c  a9 00
+    sta SPR0Y                           ; $b87e  8d 01 d0
+    sta vic_sprite1_y                   ; $b881  8d 03 d0
+    sta vic_sprite2_y                   ; $b884  8d 05 d0
+    sta vic_sprite3_y                   ; $b887  8d 07 d0
+    jmp rotate                          ; $b88a  4c 87 8f
+exit
+    pla                                 ; $b88d  68
+    sta $01                             ; $b88e  85 01
+    pla                                 ; $b890  68
+    rti                                 ; $b891  40
+endblue
+    lda scroll_y_top                    ; $b892  ad 5a 0c
+    sta SPR0Y                           ; $b895  8d 01 d0
+    jsr resetspr                        ; $b898  20 f7 f0
+    jmp back                            ; $b89b  4c 27 f5
+
+* = $bc80
+
+choose
+    lda $974f                           ; $bc80  ad 4f 97
+    cmp #$b4                            ; $bc83  c9 b4
+    bcs L_bc58                          ; $bc85  b0 d1
+prevkey
+    cmp #$63                            ; $bc87  c9 63
+    beq L_bc58                          ; $bc89  f0 cd
+    sta prevkey+1                       ; $bc8b  8d 88 bc
+    jmp mirror                          ; $bc8e  4c 5a 25
+fix209
+    bne L_bc58                          ; $bc91  d0 c5
+    ldy #$02                            ; $bc93  a0 02
+    sty $4e41                           ; $bc95  8c 41 4e
+    ldy #$40                            ; $bc98  a0 40
+    sty $4ec1                           ; $bc9a  8c c1 4e
+    jmp invalidate                      ; $bc9d  4c 7c 25
+    !byte $05,$98,$67,$41,$92,$44,$8e,$19,$95,$4a,$00,$04,$8e,$b9,$30,$92 ; $bca0
+    !byte $80,$33,$95,$3f,$2f,$98,$c9,$34,$05,$01,$02,$94,$90,$5e,$8d,$19 ; $bcb0
+    !byte $96,$64,$65,$04,$8d,$5b,$2f,$90,$71,$34,$94,$b8,$33,$96,$e0,$30 ; $bcc0
+    !byte $05,$a6,$12,$80,$a5,$52,$a0,$19,$19,$58,$00,$04,$80,$a1,$2e,$a0 ; $bcd0
+    !byte $af,$32,$a5,$f7,$35,$a6,$b1,$33,$05,$9d,$30,$80,$92,$52,$86,$19 ; $bce0
+    !byte $19,$58,$3b,$04,$80,$a1,$2e,$86,$f9,$2e,$92,$f1,$2e,$9d,$99,$2e ; $bcf0

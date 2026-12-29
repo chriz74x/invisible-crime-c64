@@ -1,0 +1,298 @@
+!zone bob_motore_reu
+; ============================================================================================
+; MOTORE DEI BOB, VERSIONE REU
+; Stessa interfaccia di motore.a. Le sovrapposizioni fra i bob sono gia' pronte nella REU (sovrapposizioni.py):
+; ogni immagine si costruisce intera, in qualunque punto dell'onda, e ogni schermo ha il suo set di caratteri.
+; Niente "ombra": a un cambio di forma basta caricare col DMA i caratteri fissi della sagoma nuova.
+; ============================================================================================
+BMODO_VUOTO = 0
+BMODO_LARGHI = 1        ; 19 palle, volti o forme intermedie
+BMODO_35 = 2
+BMODO_BANANE = 3
+VUOTO_ATTESA = 5        ; frame a vuoto prima di togliere davvero i bob
+
+* = $aee9
+bob_render
+        lda bob_attesa
+        beq .nuova
+.aspetta
+        lda tick_current                ; immagine gia' pronta: aspetta il suo momento
+        sec
+        sbc bob_ultimo
+        ldx bob_modo
+        cmp bob_passo,x
+        bcs .esce
+        jmp main_wait_loop
+.esce   lda #0
+        sta bob_attesa
+        jmp pubblica
+
+.nuova  jsr reu_prendi
+        jsr scegli                      ; A = modo richiesto, X = sagoma
+        cmp bob_modo
+        bne .diverso
+        cpx bob_sagoma
+        bne .diverso
+        lda #0
+        sta bob_vuoto
+        beq .uguale
+.diverso
+        ldy bob_modo
+        bmi .cambia                     ; prima immagine del demo
+        cmp #BMODO_VUOTO
+        bne .cambia
+        ; fra 35 e 19 bob la regia passa da 2 frame a vuoto: si aspetta di vedere cosa viene dopo
+        lda bob_vuoto
+        bne +
+        inc bob_vuoto
+        lda tick_current
+        sta bob_vuoto_da
+        jmp .uguale
++       lda tick_current
+        sec
+        sbc bob_vuoto_da
+        cmp #VUOTO_ATTESA
+        bcc .uguale
+.cambia jsr scegli
+        sta bob_modo
+        stx bob_sagoma
+        lda #0
+        sta bob_valido
+        sta bob_valido+1
+        sta bob_vuoto
+        inc bob_cambiato
+.uguale lda wave_snapshot_ptr_lo
+        sta z_onda
+        cmp bob_onda
+        bne .onda
+        lda wave_snapshot_ptr_hi
+        cmp bob_onda+1
+        beq +
+.onda   lda wave_snapshot_ptr_hi
+        sta z_onda+1
+        jsr nuova_onda
++       lda bob_cambiato                ; sagoma o onda nuova: altre strisce
+        beq +
+        lda #0
+        sta bob_cambiato
+        sta $df08
+        sta $df0a
+        jsr scegli_strisce
++       ldy buffer_work
+        sty buffer_ready_index
+        lda pag_caratteri,y
+        sta z_pagchr
+        lda #0                          ; registri della REU che non cambiano mai durante un'immagine
+        sta $df08
+        sta $df0a
+        lda bob_valido,y
+        bne +
+        jsr prepara_buffer
++       lda wave_phase_snapshot
+        lsr
+        sta z_fase
+        lda bob_modo
+        beq .fatta                      ; nessun bob: basta lo schermo pulito
+        lda bob_ferma                   ; onda piatta: se il buffer e' gia' disegnato resta com'e'
+        beq +
+        ldy buffer_work
+        lda bob_valido,y
+        bne .fatta
++       jsr larghi
+.fatta  jsr rombo_buchi                 ; le linee dietro ai bob, bucate su questa immagine
+        jsr reu_lascia
+        ldy buffer_work
+        lda #1
+        sta bob_valido,y
+        lda bob_modo
+        sta bob_disegno,y
+        cmp #BMODO_LARGHI
+        bne +
+        lda bob_ferma
+        bne pubblica
++       lda #1
+        sta bob_attesa
+        jmp .aspetta
+
+pubblica
+        lda tick_current
+        sta bob_ultimo
+        ldx bob_sagoma
+        lda col_chiaro,x
+        sta ReadyColor
+        lda col_ombra,x
+        sta ReadyShadow
+        lda lsamp                       ; quota della fascia presa con questi bob
+        clc
+        adc #$83
+        sta MaskReadyTop
+        lda #1                          ; l'immagine e' pronta
+        sta buffer_ready
+        jsr logo_luce                   ; e questo e' il suo riflesso
+        jmp main_wait_loop
+
+; modo (A) e sagoma (X: 0 palla, 1 volto, 2 banana, 3-8 forme intermedie 9-14) richiesti dalla regia
+scegli  ldx #2
+        lda bob_draw_count
+        beq .zero
+        cmp #35
+        beq .t35
+        lda bob_shape_script_value
+        and #$0f
+        cmp #15
+        beq .ban
+        ldx #1
+        cmp #4
+        beq +
+        sbc #6                          ; 9-14: fra palla e banana (C=1)
+        tax
+        cmp #3
+        bcs +
+        ldx #0
++       lda #BMODO_LARGHI
+        rts
+.t35    lda #BMODO_35
+        rts
+.ban    lda #BMODO_BANANE
+        rts
+.zero   ldx bob_sagoma                  ; nessun bob: restano i colori di prima
+        lda #BMODO_VUOTO
+        rts
+
+; Y pezzi da 8 byte dalla REU, dagli indirizzi gia' impostati. Lontano dalla fascia a pezzi interi, a gruppi di
+; OTTO; vicino a pezzi da 4, che non fanno perdere la riga allo stabilizzatore (gli interrupt salvano e rimettono
+; i registri della REU)
+dma_pezzi
+        sty z_pezzi
+        ldy #$91
+.gruppo lda raster_first_line
+        clc
+        adc #FASCIA_FINE
+        sec
+        sbc $d012
+        cmp #VICINO
+        bcc .piano
+        lda z_pezzi
+        cmp #OTTO
+        bcc .resto
+        sbc #OTTO
+        sta z_pezzi
+        lda #8
+        jsr otto
+        lda z_pezzi
+        bne .gruppo
+        rts
+.resto  tax
+        lda otto_ingr,x
+        sta .o+1
+        lda #8
+.o      jmp otto
+.piano  lda #4
+        sta $df07
+        sty $df01
+        nop                             ; qui un interrupt in attesa entra subito
+        sta $df07
+        sty $df01
+        nop
+        dec z_pezzi
+        bne .gruppo
+        rts
+
+; il buffer di lavoro cambia contenuto: via i bob vecchi se le immagini nuove non li coprono, e caratteri fissi della
+; sagoma in cima al suo set
+prepara_buffer
+        jsr via_i_vecchi
+        lda bob_modo
+        beq .via
+        ldy buffer_work
+        ldx bob_sagoma
+        txa
+        cmp set_alto,y
+        beq .via
+        sta set_alto,y
+.carica lda fissi_lo,x
+        sta $df04
+        lda fissi_hi,x
+        sta $df05
+        lda fissi_ba,x
+        sta $df06
+        lda sag_destlo,x
+        sta $df02
+        lda sag_desthi,x
+        clc
+        adc z_pagchr
+        sta $df03
+        ldy fissi_n,x
+        beq .via                        ; forme intermedie: ogni immagine porta tutti i suoi caratteri
+        jmp copia
+.via    rts
+
+; bob_ferma = 1 se l'onda e' piatta
+nuova_onda
+        lda z_onda
+        sta bob_onda
+        lda z_onda+1
+        sta bob_onda+1
+        ldx #0
+        ldy #127
+        lda (z_onda),y
+-       dey
+        bmi +
+        cmp (z_onda),y
+        beq -
+        dex
++       inx
+        stx bob_ferma
+        lda #0                          ; un'onda piatta si disegna una volta sola per buffer
+        sta bob_valido
+        sta bob_valido+1
+        inc bob_cambiato
+        rts
+
+; i registri della REU si salvano e si rimettono solo se il caricatore di scene e' a meta' di un trasferimento
+; (mentre gira il programma principale il caricatore e' fermo: la risposta non cambia fra prendi e lascia)
+reu_prendi
+        lda CARICA_CORSO
+        beq +
+        ldx #6
+-       lda $df02,x
+        sta reu_salva,x
+        dex
+        bpl -
++       rts
+reu_lascia
+        lda CARICA_CORSO
+        beq +
+        lda reu_salva+4                 ; oltre 512 KB i bit alti del banco si leggono sempre a 1
+        and #7
+        sta reu_salva+4
+        ldx #6
+-       lda reu_salva,x
+        sta $df02,x
+        dex
+        bpl -
++       rts
+reu_salva       !fill 7,0
+bob_attesa      !byte 0
+bob_ultimo      !byte 0
+bob_modo        !byte $ff
+bob_sagoma      !byte 0
+bob_onda        !word 0
+bob_ferma       !byte 0
+bob_cambiato    !byte 0
+bob_vuoto       !byte 0                 ; la regia chiede zero bob...
+bob_vuoto_da    !byte 0                 ; ...da questo frame
+bob_valido      !byte 0,0
+bob_disegno     !byte 0,0               ; modo dei bob rimasti in ogni buffer
+set_alto        !byte $ff,$ff           ; sagoma che sta in cima a ogni set (0-8)
+bob_passo       !byte 1,1,1,1           ; frame minimi per immagine
+pag_caratteri   !byte $50,$58
+;                     palla volto banana  9   10  11  12  13  14   ($d023, $d022; il terzo e' il rosso fisso di $d800)
+col_chiaro      !byte $0a,$0a,$08,$0a,$0a,$08,$08,$08,$08
+col_ombra       !byte $01,$01,$07,$01,$01,$0a,$07,$07,$07
+sag_destlo      !byte <(PALLA_BASE*8),<(VOLTO_BASE*8),<(BASE_BANANA*8)
+                !fill 6,<(PALLA_BASE*8)
+sag_desthi      !byte >(PALLA_BASE*8),>(VOLTO_BASE*8),>(BASE_BANANA*8)
+                !fill 6,>(PALLA_BASE*8)
+!source "src/bob/reu_indirizzi.inc"
+!if * > $b454 { !error "motore bob: oltre $b454 ", * }

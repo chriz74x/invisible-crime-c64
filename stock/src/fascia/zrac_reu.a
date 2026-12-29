@@ -1,0 +1,72 @@
+!zone zrac_reu
+; I caratteri tagliati dal bordo della fascia (zrjob in z7000.a), srotolati per i casi piu' lunghi: 4 e 3 righe da copiare.
+; Un quinto dei cicli in meno. Con quelli lenti l'immagine dei bob arrivava 2 righe tardi e saltava un frame.
+z_car = $58                             ; dato del carattere
+z_scr = $5a                             ; riga di schermo sopra il bordo
+z_map = $5c                             ; riga di schermo della fascia
+!macro zrac_testa {
+        php
+        lda #$34
+        sta $01
+        lda $7272                       ; indirizzi gia' calcolati da zrsetup
+        sta z_scr
+        lda $7273
+        sta z_scr+1
+        lda $72b1
+        sta z_map
+        lda $72b2
+        sta z_map+1
+        lda #0
+        sta $d150
+        sta $d151
+        sta $d152
+        sta $d153
+}
+!macro zrac_colonne .n,.da,.a {
+!for .i,.da,.a {
+        ldy #.i
+        lda (z_scr),y
+        bne +
+        lda #$2a
+        bne ++
++       tax
+        lda car_basso,x
+        sta z_car
+        lda car_alto,x
+        ora $7285
+        sta z_car+1
+!for .j,0,.n-1 {
+        ldy #8-.n+.j
+        lda (z_car),y
+        sta $d010+.i*8+.j
+}
+        ldy #.i
+        lda #.i+2
+++      sta (z_map),y
+}
+}
+!macro zrac .n {
+        +zrac_testa
+        +zrac_colonne .n,0,39
+        plp
+        rts
+}
+* = $c600
+zrac_scelta
+        ldx pval
+        cpx #1
+        beq zrac4
+        cpx #2
+        beq +
+        jmp zrjob
++       jmp zrac3
+zrac4   +zrac 4
+!if * > $cf80 { !error "zrac4: ", * }
+* = $2ea0
+zrac3   +zrac 3
+!if * > $3700 { !error "zrac3: ", * }
+; indirizzo dei caratteri (codice*8). La tabella originale a $ba00/$bb00 non va bene: dal codice 226 in su le scene ci scrivono
+; sopra, e palla, volto e banana usano anche quelli
+* = $9900
+car_basso !for .i,0,255 { !byte (.i*8)&255 }
+car_alto  !for .i,0,255 { !byte (.i*8)>>8 }

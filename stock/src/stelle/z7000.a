@@ -1,0 +1,45 @@
+; stelle: pezzi nella zona $7000-$7fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $7f40
+
+star_post_prepare
+    ldx star_post_index                 ; $7f40  ae 07 7f
+    cpx #$08                            ; $7f43  e0 08
+    bcs star_post_ret                   ; $7f45  b0 24
+star_post_prepare_valid
+    lda star_y_positions,x              ; $7f47  bd 38 7f
+    sta star_post_y                     ; $7f4a  8d 08 7f
+    lda $8ee7,x                         ; $7f4d  bd e7 8e
+    sta star_post_second_pixel          ; $7f50  8d 0b 7f
+    lda star_initial_offsets,x          ; $7f53  bd 30 7f
+    sec                                 ; $7f56  38
+    sbc $7eff,x                         ; $7f57  fd ff 7e
+    bcs star_post_ok                    ; $7f5a  b0 02
+    adc #$a0                            ; $7f5c  69 a0
+star_post_ok
+    adc #$0b                            ; $7f5e  69 0b
+    asl                                 ; $7f60  0a
+    sta star_post_x_lo                  ; $7f61  8d 09 7f
+    lda star_scroll_x_bits              ; $7f64  ad 02 7f
+    ror                                 ; $7f67  6a
+    sta star_post_x_msb                 ; $7f68  8d 0a 7f
+star_post_ret
+    rts                                 ; $7f6b  60
+star_post_apply
+    lda #$60                            ; $7f6c  a9 60
+    sta star_sprite_bitmap_lower        ; $7f6e  8d 00 4e
+    lda star_post_second_pixel          ; $7f71  ad 0b 7f
+    sta $4e30                           ; $7f74  8d 30 4e
+    lda #$00                            ; $7f77  a9 00
+    sta $4e3c                           ; $7f79  8d 3c 4e
+    lda #$38                            ; $7f7c  a9 38
+    sta screen_a_sprite7_pointer        ; $7f7e  8d ff 43
+    sta screen_b_sprite7_pointer        ; $7f81  8d ff 47
+    lda star_post_y                     ; $7f84  ad 08 7f
+    sta vic_sprite7_y                   ; $7f87  8d 0f d0
+    lda star_post_x_lo                  ; $7f8a  ad 09 7f
+    sta vic_sprite7_x                   ; $7f8d  8d 0e d0
+    lda star_post_x_msb                 ; $7f90  ad 0a 7f
+    sta vic_sprite_x_msb                ; $7f93  8d 10 d0
+    jmp raster_fascia_exit              ; $7f96  4c 47 84

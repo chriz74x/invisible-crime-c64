@@ -1,0 +1,26 @@
+; stelle: pezzi nella zona $b000-$bfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $bfd7
+
+star_irq9
+    pha                                 ; $bfd7  48
+    lda #$5a                            ; $bfd8  a9 5a
+    sta vic_sprite7_y                   ; $bfda  8d 0f d0
+    lda #$38                            ; $bfdd  a9 38
+    sta screen_a_sprite7_pointer        ; $bfdf  8d ff 43
+    sta screen_b_sprite7_pointer        ; $bfe2  8d ff 47
+    lda #$aa                            ; $bfe5  a9 aa
+    sec                                 ; $bfe7  38
+    sbc star_phase_6px                  ; $bfe8  ed 05 7f
+    bcs star_irq9_LBFEF                 ; $bfeb  b0 02
+    adc #$a0                            ; $bfed  69 a0
+star_irq9_LBFEF
+    adc #$0b                            ; $bfef  69 0b
+    asl                                 ; $bff1  0a
+    sta vic_sprite7_x                   ; $bff2  8d 0e d0
+    lda star_scroll_x_bits              ; $bff5  ad 02 7f
+    ror                                 ; $bff8  6a
+    sta vic_sprite_x_msb                ; $bff9  8d 10 d0
+    jmp star_boundary                   ; $bffc  4c 61 23
+    !byte $00                                                                ; $bfff

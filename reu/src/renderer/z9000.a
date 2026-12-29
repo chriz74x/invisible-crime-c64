@@ -1,0 +1,88 @@
+; renderer: pezzi nella zona $9000-$9fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $9300
+
+L_9300
+
+* = $9300
+    jmp L_252f                          ; $9300  4c 2f 25
+    !byte $fe,$14,$58,$a2,$00,$9d,$00,$d8,$e8,$d0,$fa,$9d,$00,$d9,$e8,$d0 ; $9303
+    !byte $fa,$9d,$00,$da,$e8,$d0,$fa,$9d,$00,$db,$e8,$d0,$fa,$78,$60,$00 ; $9313
+    !byte $00,$01,$02,$03,$04,$04,$05,$06,$08,$0b,$0e,$12,$16,$1b,$20,$26 ; $9323
+    !byte $2c,$33,$3b,$44,$4e,$5a,$65,$72,$80,$8e,$98,$a1,$a9,$b0,$b2,$b3 ; $9333
+    !byte $b3,$b2,$b2,$b1,$b0,$ae,$ab,$a9,$a8,$a7,$a7,$a7,$a8,$a9,$ab,$ae ; $9343
+    !byte $b0,$b1,$b2,$b2,$b3,$b3,$b2,$b2,$b1,$b0,$ae,$ab,$a9,$a8,$a7,$a7 ; $9353
+    !byte $a7,$a8,$a9,$ab,$ae,$b0,$b1,$b2,$b2,$b3,$b3,$b2,$b2,$b1,$b0,$ae ; $9363
+    !byte $ab,$a9,$a8,$a7,$a7,$a7,$a8,$a9,$ab,$ae,$b0,$b1,$b2,$b2,$b3,$b3 ; $9373
+    !byte $b2,$b0,$a9,$a1,$98,$8e,$80,$72,$65,$59,$4e,$44,$3b,$33,$2c,$26 ; $9383
+    !byte $20,$1b,$16,$12,$0e,$0b,$08,$06,$05,$04,$04,$03,$02,$01,$01 ; $9393
+* = $95ae
+
+op8
+    jsr fetch                           ; $95ae  20 04 80
+    sta nbuf                            ; $95b1  8d 29 96
+    jsr fetch                           ; $95b4  20 04 80
+    sta n8                              ; $95b7  8d 2d 96
+    jsr op8b                            ; $95ba  20 c0 95
+    jmp lthread                         ; $95bd  4c f0 c2
+op8b
+    lda #$30                            ; $95c0  a9 30
+    sta $962a                           ; $95c2  8d 2a 96
+    sta $962b                           ; $95c5  8d 2b 96
+L_95c8
+    ldx #$29                            ; $95c8  a2 29
+    ldy #$96                            ; $95ca  a0 96
+    jsr loadone                         ; $95cc  20 d8 b4
+    inc $962b                           ; $95cf  ee 2b 96
+    lda $962b                           ; $95d2  ad 2b 96
+    cmp #$3a                            ; $95d5  c9 3a
+    bcc L_95e1                          ; $95d7  90 08
+    lda #$30                            ; $95d9  a9 30
+    sta $962b                           ; $95db  8d 2b 96
+    inc $962a                           ; $95de  ee 2a 96
+L_95e1
+    dec n8                              ; $95e1  ce 2d 96
+    bne L_95c8                          ; $95e4  d0 e2
+    rts                                 ; $95e6  60
+op10
+    lda refresh_counter_lo              ; $95e7  ad 2f 09
+    sta $9627                           ; $95ea  8d 27 96
+    lda refresh_counter_hi              ; $95ed  ad 30 09
+    sta $9628                           ; $95f0  8d 28 96
+    jmp lthread                         ; $95f3  4c f0 c2
+op9
+    jsr fetch                           ; $95f6  20 04 80
+    sta w1_83a9                         ; $95f9  8d a9 83
+    jsr fetch                           ; $95fc  20 04 80
+    sta w2_83aa                         ; $95ff  8d aa 83
+    lda $9627                           ; $9602  ad 27 96
+    clc                                 ; $9605  18
+    adc w1_83a9                         ; $9606  6d a9 83
+    sta $9627                           ; $9609  8d 27 96
+    lda $9628                           ; $960c  ad 28 96
+    adc w2_83aa                         ; $960f  6d aa 83
+    sta $9628                           ; $9612  8d 28 96
+L_9615
+    sec                                 ; $9615  38
+    lda refresh_counter_lo              ; $9616  ad 2f 09
+    sbc $9627                           ; $9619  ed 27 96
+    lda refresh_counter_hi              ; $961c  ad 30 09
+    sbc $9628                           ; $961f  ed 28 96
+    bmi L_9615                          ; $9622  30 f1
+    jmp lthread                         ; $9624  4c f0 c2
+    !byte $00,$00,$58,$30,$30,$00,$00,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff ; $9627
+
+* = $96c8
+
+    !byte $5a,$58,$57,$55,$52,$4e,$49,$45,$42,$40,$3f,$3e,$3f,$40,$42,$45 ; $96c8
+    !byte $49,$4e,$54,$5b,$63,$6a,$6f,$73,$76,$78,$79,$79,$77,$75,$72,$6e ; $96d8
+    !byte $69,$63,$5c,$54,$4b,$41,$38,$30,$29,$23,$1e,$1a,$17,$15,$14,$14 ; $96e8
+    !byte $15,$17,$1a,$1e,$23,$29,$30,$38,$41,$4b,$56,$62,$6d,$79,$83,$8c ; $96f8
+    !byte $94,$9b,$a1,$a6,$aa,$ad,$af,$b1,$b2,$b3,$b3,$b2,$b1,$af,$ad,$aa ; $9708
+    !byte $a6,$a1,$9b,$94,$8c,$83,$79,$6d,$62,$56,$4b,$40,$35,$2b,$22,$1a ; $9718
+    !byte $13,$0d,$08,$04,$01,$00,$00,$01,$04,$08,$0d,$13,$1a,$22,$2b,$35 ; $9728
+    !byte $3e,$46,$4d,$53,$58,$5c,$5f,$61,$62,$63,$62,$61,$5f,$5d,$5b,$5a ; $9738
+    !byte $00,$00                                                          ; $9748
+
+* = $99b1

@@ -1,0 +1,293 @@
+!zone bob_cammina
+; ============================================================================================
+; 19 BOB LARGHI 32, PASSO 16: "l'onda che cammina"
+; Ogni bob e' 3 passi avanti sul vicino, e fra un'immagine e l'altra l'onda avanza di PASSO = 3 passi, cioe' una
+; colonna esatta: le colonne 2-18 dell'immagine in mostra diventano le 1-17 di quella nuova e si compone solo la 18
+; (piu' i bordi 0 e 19, che hanno un bob solo). I due schermi usano lo stesso set, quindi gli stessi codici.
+; Colonna j = meta' destra del bob j-1 (davanti) sopra la meta' sinistra del bob j.
+; ============================================================================================
+!macro copia_colonne .da,.scr {         ; righe intere srotolate: si entra e si esce alla riga voluta
+!for .r,0,24 {
+        lda .da+.r*40+2,x
+        sta .scr+.r*40,x
+        lda .da+.r*40+3,x
+        sta .scr+.r*40+1,x
+}
+        rts
+}
+!macro pulisci_colonna .scr {
+!for .r,0,24 {
+        sta .scr+.r*40,x
+        sta .scr+.r*40+1,x
+}
+        rts
+}
+!macro indirizzi_lo .base,.passo { !for .r,0,25 { !byte <(.base+.r*.passo) } }
+!macro indirizzi_hi .base,.passo { !for .r,0,25 { !byte >(.base+.r*.passo) } }
+
+* = $c3d6
+cammina ldy z_fase
+!for .i,0,18 {
+        lda (z_onda),y                  ; sempre sotto 180: lo controlla la build
+        tax
+        lda tab32_riga,x
+        sta RIGA+.i
+        lda tab32_sotto,x
+        sta SOTTO+.i
+        lda tab32_fondo,x
+        sta FONDO+.i
+!if .i<18 {
+        tya
+        clc
+        adc #3
+        and #127
+        tay
+}
+}
+        ldx buffer_work
+        bne +
+        jmp cam0
++       jmp cam1
+
+!macro cammina_buffer .b,.clo,.chi,.plo,.phi {
+        lda bob_valido+1-.b
+        bne .sposta
+        ; prima immagine di questa forma: tutte le colonne (i compositi li ha gia' fatti l'ombra)
+        ldy #0
+.t      sty z_col
+        lda z_nuovo
+        sta cam_codici,y
+        jsr colonna
+        ldy z_col
+        jsr .segna
+        iny
+        cpy #20
+        bne .t
+        rts
+.sposta ldy #0
+        jsr .pulisci
+        ldy #1
+.s      sty z_col
+        lda cam_cima+.b*20,y
+        cmp cam_cima+(1-.b)*20+1,y
+        bcc +
+        lda cam_cima+(1-.b)*20+1,y
++       tax
+        lda .clo,x
+        sta .j1+1
+        lda .chi,x
+        sta .j1+2
+        lda cam_fondo+.b*20,y
+        cmp cam_fondo+(1-.b)*20+1,y
+        bcs +
+        lda cam_fondo+(1-.b)*20+1,y
++       tax
+        lda .clo+1,x
+        sta .r1+1
+        sta .r2+1
+        lda .chi+1,x
+        sta .r1+2
+        sta .r2+2
+        lda cam_cima+(1-.b)*20+1,y
+        sta cam_cima+.b*20,y
+        lda cam_fondo+(1-.b)*20+1,y
+        sta cam_fondo+.b*20,y
+        lda cam_codici+1,y
+        sta cam_codici,y
+        ldx doppio,y
+        lda #$60                        ; rts provvisorio dopo l'ultima riga
+.r1     sta $ffff
+.j1     jsr $ffff
+        lda #$bd                        ; torna "lda abs,x"
+.r2     sta $ffff
+        ldy z_col
+        iny
+        cpy #18
+        bne .s
+        jsr .pulisci
+        ldy #19
+        jsr .pulisci
+        ldy #0
+        jsr .fai
+        ldy #18
+        lda z_nuovo
+        sta cam_codici,y
+        jsr .fai
+        iny
+.fai    sty z_col
+        jsr colonna
+        ldy z_col
+.segna  jsr estremi
+        lda z_cima
+        sta cam_cima+.b*20,y
+        lda z_fondo
+        sta cam_fondo+.b*20,y
+        rts
+.pulisci
+        ldx cam_cima+.b*20,y
+        cpx #24                         ; colonna gia' vuota
+        beq .vuota
+        lda .plo,x
+        sta .j2+1
+        lda .phi,x
+        sta .j2+2
+        ldx cam_fondo+.b*20,y
+        lda .plo+1,x
+        sta .r3+1
+        sta .r4+1
+        lda .phi+1,x
+        sta .r3+2
+        sta .r4+2
+        ldx doppio,y
+        lda #$60
+.r3     sta $ffff
+        lda #0
+.j2     jsr $ffff
+        lda #$9d                        ; torna "sta abs,x"
+.r4     sta $ffff
+.vuota  rts
+}
+cam0    +cammina_buffer 0,copia0_lo,copia0_hi,puli0_lo,puli0_hi
+cam1    +cammina_buffer 1,copia1_lo,copia1_hi,puli1_lo,puli1_hi
+
+; disegna la colonna Y: prima la meta' sinistra del bob Y, poi sopra la meta' destra del bob Y-1
+colonna sty z_k
+        cpy #19
+        beq .destra
+        ldx RIGA,y
+        jsr punta
+        ldx SOTTO,y
+        jsr piano_sin
+        ldy z_k
+        bne .destra
+        rts
+.destra ldx RIGA-1,y
+        jsr punta
+        ldx SOTTO-1,y
+        cpy #19
+        bne +
+        jmp piano_des
++       stx z_sotto
+astra_destra
+!for .j,0,9 {
+        ldy z_sotto
+        ldx mappe+80+.j*8,y
+        beq +++
+        ldy #((.j>>1)*40+(.j&1))
+        cpx z_opachi
+        bcs +
+        lda (z_ps),y
+        beq +
+        tay
+        jsr componi
+        ldy #((.j>>1)*40+(.j&1))
+        jmp ++
++       txa
+++      sta (z_ps),y
++++
+}
+        rts
+
+punta   lda riga_lo,x                   ; z_ps = cella (riga X, colonna doppia Y)
+        clc
+        adc doppio,y
+        sta z_ps
+        lda riga_hi,x
+        adc z_pagsch
+        sta z_ps+1
+        rts
+
+!macro piano .mappa {
+!for .j,0,9 {
+!if .j=8 {
+        cpx #33-PALLA_RIGHE             ; la quinta riga serve solo se la sagoma sborda
+        bcc .basta
+}
+        ldy #((.j>>1)*40+(.j&1))
+        lda .mappa+.j*8,x
+        sta (z_ps),y
+}
+.basta  rts
+}
+piano_sin +piano mappe
+piano_des +piano mappe+80
+
+; righe estreme toccate nella colonna Y
+estremi cpy #0
+        beq .primo
+        cpy #19
+        beq .ultimo
+        lda RIGA,y
+        cmp RIGA-1,y
+        bcc +
+        lda RIGA-1,y
++       sta z_cima
+        lda FONDO,y
+        cmp FONDO-1,y
+        bcs +
+        lda FONDO-1,y
++       sta z_fondo
+        rts
+.primo  lda RIGA
+        sta z_cima
+        lda FONDO
+        sta z_fondo
+        rts
+.ultimo lda RIGA+18
+        sta z_cima
+        lda FONDO+18
+        sta z_fondo
+        rts
+
+; toglie dal buffer le colonne rimaste
+!macro cammina_via .b,.plo,.phi {
+        ldy #19
+.v      ldx cam_cima+.b*20,y
+        lda .plo,x
+        sta .j2+1
+!if .b {
+        lda .phi,x
+        sta .j2+2
+}
+        ldx cam_fondo+.b*20,y
+        lda .plo+1,x
+        sta .r3+1
+        sta .r4+1
+!if .b {
+        lda .phi+1,x
+        sta .r3+2
+        sta .r4+2
+}
+        ldx doppio,y
+        lda #$60
+.r3     sta puli0
+        lda #0
+.j2     jsr puli0
+        lda #$9d
+.r4     sta puli0
+        dey
+        bpl .v
+        rts
+}
+cammina_via0 +cammina_via 0,puli0_lo,puli0_hi
+cammina_via1 +cammina_via 1,puli1_lo,puli1_hi
+
+via_i_vecchi
+        ldy buffer_work
+        bne .uno
+        lda bob_disegno
+        beq .niente
+        cmp #BMODO_CAMMINA
+        bne +
+        jmp cammina_via0
++       jmp spec_via0
+.uno    lda bob_disegno+1
+        beq .niente
+        cmp #BMODO_CAMMINA
+        bne +
+        jmp cammina_via1
++       jmp spec_via1
+.niente rts
+
+
+!if * > $cbc0 { !error "cammina: oltre $cbc0 ", * }

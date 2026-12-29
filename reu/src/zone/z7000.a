@@ -1,0 +1,89 @@
+; zone: pezzi nella zona $7000-$7fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $7c02
+
+    sta $42fe                           ; $7c02  8d fe 42
+    sta $42ff                           ; $7c05  8d ff 42
+
+* = $7c6e
+
+    sta $4322                           ; $7c6e  8d 22 43
+    sta $4323                           ; $7c71  8d 23 43
+
+* = $7cad
+
+    sta $4337                           ; $7cad  8d 37 43
+    sta $4338                           ; $7cb0  8d 38 43
+
+* = $7d0d
+
+    sta $4357                           ; $7d0d  8d 57 43
+    sta $4358                           ; $7d10  8d 58 43
+
+* = $7d4f
+
+    sta $436d                           ; $7d4f  8d 6d 43
+    sta $436e                           ; $7d52  8d 6e 43
+    sta $436f                           ; $7d55  8d 6f 43
+    jmp L_ea52                          ; $7d58  4c 52 ea
+
+* = $7e00
+
+L_7e00
+    ldx loadsp                          ; $7e00  ae a7 83
+    lda $0106,x                         ; $7e03  bd 06 01
+    cmp #$c3                            ; $7e06  c9 c3
+    beq L_7e2b                          ; $7e08  f0 21
+    cmp #$96                            ; $7e0a  c9 96
+    bne L_7e6e                          ; $7e0c  d0 60
+    lda $0105,x                         ; $7e0e  bd 05 01
+    cmp #$15                            ; $7e11  c9 15
+    bcc L_7e6e                          ; $7e13  90 59
+    cmp #$24                            ; $7e15  c9 24
+    bcs L_7e6e                          ; $7e17  b0 55
+    sec                                 ; $7e19  38
+    lda refresh_counter_lo              ; $7e1a  ad 2f 09
+    sbc $9627                           ; $7e1d  ed 27 96
+    lda refresh_counter_hi              ; $7e20  ad 30 09
+    sbc $9628                           ; $7e23  ed 28 96
+    bmi L_7e75                          ; $7e26  30 4d
+    jmp L_7e6e                          ; $7e28  4c 6e 7e
+L_7e2b
+    lda $0105,x                         ; $7e2b  bd 05 01
+    cmp #$31                            ; $7e2e  c9 31
+    bcc L_7e6e                          ; $7e30  90 3c
+    cmp #$41                            ; $7e32  c9 41
+    bcc L_7e5e                          ; $7e34  90 28
+    cmp #$4a                            ; $7e36  c9 4a
+    bcc L_7e6e                          ; $7e38  90 34
+    cmp #$54                            ; $7e3a  c9 54
+    bcc L_7e52                          ; $7e3c  90 14
+    cmp #$5d                            ; $7e3e  c9 5d
+    bcc L_7e6e                          ; $7e40  90 2c
+    cmp #$67                            ; $7e42  c9 67
+    bcs L_7e6e                          ; $7e44  b0 28
+    lda bob_shape_script_value          ; $7e46  ad 3f b6
+    and #$0f                            ; $7e49  29 0f
+    cmp w1_83a9                         ; $7e4b  cd a9 83
+    beq L_7e75                          ; $7e4e  f0 25
+    bne L_7e6e                          ; $7e50  d0 1c
+L_7e52
+    lda bob_shape_script_value          ; $7e52  ad 3f b6
+    and #$0f                            ; $7e55  29 0f
+    cmp w1_83a9                         ; $7e57  cd a9 83
+    bne L_7e75                          ; $7e5a  d0 19
+    beq L_7e6e                          ; $7e5c  f0 10
+L_7e5e
+    lda wave_snapshot_ptr_lo            ; $7e5e  ad f9 48
+    cmp w1_83a9                         ; $7e61  cd a9 83
+    bne L_7e75                          ; $7e64  d0 0f
+    lda wave_snapshot_ptr_hi            ; $7e66  ad fa 48
+    cmp w2_83aa                         ; $7e69  cd aa 83
+    bne L_7e75                          ; $7e6c  d0 07
+L_7e6e
+    tsx                                 ; $7e6e  ba
+    stx mainsp                          ; $7e6f  8e a6 83
+    jmp L_15d7                          ; $7e72  4c d7 15
+L_7e75
+    jmp main_wait_loop                        ; $7e75  4c 5c 08

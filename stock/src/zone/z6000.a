@@ -1,0 +1,8 @@
+; zone: pezzi nella zona $6000-$6fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $6e18 + SPOST_6A
+
+L_6e18
+    jsr zm_boot                         ; $6e18  20 d0 0e
+    nop                                 ; $6e1b  ea

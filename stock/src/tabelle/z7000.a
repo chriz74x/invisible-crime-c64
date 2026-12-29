@@ -1,0 +1,17 @@
+; tabelle: pezzi nella zona $7000-$7fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $7000
+
+    !binary "dati/grezzi/img_7000_71ff.bin"    ; $7000-$71ff, 512 byte
+
+* = $748f
+
+    !binary "dati/grezzi/img_748f_76d8.bin", $21       ; $748f-$74af
+    ; $74b0-$74b1: byte alto di "lda $6a58,x" ($63cf) che il patcher $73f6 scrive nel renderer
+    !byte $6a + (SPOST_6A >> 8), $6a + (SPOST_6A >> 8)
+    !binary "dati/grezzi/img_748f_76d8.bin", , $23     ; $74b2-$76d8
+
+* = $77f5
+
+    !binary "dati/grezzi/img_77f5_79f4.bin"    ; $77f5-$79f4, 512 byte

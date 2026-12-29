@@ -1,0 +1,121 @@
+; zone: pezzi nella zona $0000-$0fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $0750
+
+L_0750
+    jmp L_c000                          ; $0750  4c 00 c0
+L_0753
+    cpx #$04                            ; $0753  e0 04
+    beq L_075d                          ; $0755  f0 06
+    lda shape_bitmap_page_table,x       ; $0757  bd b4 b6
+    jmp L_b55a                          ; $075a  4c 5a b5
+L_075d
+    lda work_charset_page               ; $075d  ad 6f b6
+    sta L_0789+2                        ; $0760  8d 8b 07
+    sta L_078f+2                        ; $0763  8d 91 07
+    clc                                 ; $0766  18
+    adc #$01                            ; $0767  69 01
+    sta L_0795+2                        ; $0769  8d 97 07
+    sta L_079b+2                        ; $076c  8d 9d 07
+    adc #$01                            ; $076f  69 01
+    sta L_07a1+2                        ; $0771  8d a3 07
+    sta L_07a7+2                        ; $0774  8d a9 07
+    adc #$01                            ; $0777  69 01
+    sta L_07ad+2                        ; $0779  8d af 07
+    sta L_07b3+2                        ; $077c  8d b5 07
+    adc #$01                            ; $077f  69 01
+    sta L_07be+2                        ; $0781  8d c0 07
+    ldx #$7f                            ; $0784  a2 7f
+L_0786
+    lda $6c00 + SPOST_6A,x            ; $0786  bd 00 6c
+L_0789
+    sta charset_a,x                     ; $0789  9d 00 50
+    lda $6c80 + SPOST_6A,x            ; $078c  bd 80 6c
+L_078f
+    sta $5080,x                         ; $078f  9d 80 50
+    lda $6d00 + SPOST_6A,x            ; $0792  bd 00 6d
+L_0795
+    sta $5100,x                         ; $0795  9d 00 51
+    lda $6d80 + SPOST_6A,x            ; $0798  bd 80 6d
+L_079b
+    sta $5180,x                         ; $079b  9d 80 51
+    lda $2580,x                         ; $079e  bd 80 25
+L_07a1
+    sta $5200,x                         ; $07a1  9d 00 52
+    lda $2600,x                         ; $07a4  bd 00 26
+L_07a7
+    sta $5280,x                         ; $07a7  9d 80 52
+    lda $bc00,x                         ; $07aa  bd 00 bc
+L_07ad
+    sta $5300,x                         ; $07ad  9d 00 53
+    lda $cf00,x                         ; $07b0  bd 00 cf
+L_07b3
+    sta $5380,x                         ; $07b3  9d 80 53
+    dex                                 ; $07b6  ca
+L_07b7
+    bpl L_0786                          ; $07b7  10 cd
+    ldx #$17                            ; $07b9  a2 17
+L_07bb
+    lda $6e00 + SPOST_6A,x            ; $07bb  bd 00 6e
+L_07be
+    sta $5400,x                         ; $07be  9d 00 54
+    dex                                 ; $07c1  ca
+    bpl L_07bb                          ; $07c2  10 f7
+    ldx #$00                            ; $07c4  a2 00
+    rts                                 ; $07c6  60
+    !byte $d0,$06,$ee                                                    ; $07c7
+L_07ca
+    ldx L_ee06+1,y                      ; $07ca  be 07 ee  (mai eseguito)
+    cmp $07                             ; $07cd  c5 07  (mai eseguito)
+    txa                                 ; $07cf  8a  (mai eseguito)
+    and #$07                            ; $07d0  29 07  (mai eseguito)
+    bne L_07b7                          ; $07d2  d0 e3  (mai eseguito)
+    dec $07de                           ; $07d4  ce de 07  (mai eseguito)
+    bne L_07b7                          ; $07d7  d0 de  (mai eseguito)
+    pla                                 ; $07d9  68  (mai eseguito)
+    tay                                 ; $07da  a8  (mai eseguito)
+    ldx #$00                            ; $07db  a2 00  (mai eseguito)
+    rts                                 ; $07dd  60  (mai eseguito)
+    !byte $00,$60,$00,$00,$76,$66,$70,$d0,$d5,$d9,$83,$6b,$68,$00,$00,$00 ; $07de
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $07ee
+    !byte $00,$00,$00,$0b,$08,$0a,$00,$9e,$32,$30,$36,$34,$00,$00,$00,$00 ; $07fe
+    !byte $00,$00                                                          ; $080e
+L_0810
+!if TARGET = TARGET_REU {
+    jmp txt_servizio                    ; REU: prima riempie la finestra del testo
+} else {
+    jmp yield                           ; $0810  4c c3 15
+}
+    !byte $7f                                                                ; $0813
+    sta cia1_irq_control                ; $0814  8d 0d dc
+    sta cia2_irq_control                ; $0817  8d 0d dd
+    lda cia1_irq_control                ; $081a  ad 0d dc
+    lda cia2_irq_control                ; $081d  ad 0d dd
+    lda #$35                            ; $0820  a9 35
+    sta $01                             ; $0822  85 01
+    lda #$bb                            ; $0824  a9 bb
+
+* = $0cf0
+
+L_0cf0
+    lda #$7f                            ; $0cf0  a9 7f
+    sta vic_sprite_multicolor           ; $0cf2  8d 1c d0
+    lda #$09                            ; $0cf5  a9 09
+    sta $d026                           ; $0cf7  8d 26 d0
+    lda #$08                            ; $0cfa  a9 08
+    rts                                 ; $0cfc  60
+    !byte $00,$00,$00                                                    ; $0cfd
+
+* = $0d17
+
+    lda scroll_y_top                    ; $0d17  ad 5a 0c
+    sec                                 ; $0d1a  38
+    sbc $0d42,x                         ; $0d1b  fd 42 0d
+    sta raster_first_line               ; $0d1e  8d 00 0e
+!if TARGET = TARGET_REU {
+    !fill 3,$ea                         ; qui la riga 270 del logo aspetta ancora; $d012 lo rimette star_first
+} else {
+    sta vic_raster                      ; $0d21  8d 12 d0
+}
+    jmp gate                            ; $0d24  4c 6e 7d

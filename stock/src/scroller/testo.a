@@ -1,0 +1,20 @@
+; Testo dello scroller ($9d8c-$a9cb, 3.136 byte, con i comandi 1-5 e "END").
+; Il motore lo legge con ($f2),y, y = 0..2, e avanza con engine_scroller_sequence_L8251.
+; Stock: il testo sta qui in RAM.
+; REU: il testo sta in REU a TESTO_REU; qui restano un buffer di 4 byte riempito col DMA
+; a ogni avanzamento e le tre routine chiamate dal motore. Il resto della zona e' libero
+; (REU_LIBERO_TESTO ... $a9cb) e serve allo spostamento dei dati fuori dal banco VIC.
+
+TESTO_LUNG = $0c40          ; da $9d8c al punto in cui il motore ricomincia ($a9cc)
+
+* = $9d8c
+!if TARGET = TARGET_REU {
+    !source "src/scroller/testo_reu.a"
+REU_LIBERO_TESTO
+    !if * > $a100 { !error "testo REU: il codice deve finire prima di $a100 (li' c'e' $6a00-$6fff spostato)" }
+    ; $a100-$a6ff: $6a00-$6fff spostato (config/build.inc, SPOST_6A); il resto fino a $a9cb e' libero.
+* = $a9cc
+} else {
+    !binary "dati/testo_scroller.bin"
+}
+!if * != $a9cc { !error "testo dello scroller: la zona $9d8c-$a9cb non torna" }

@@ -1,0 +1,140 @@
+!zone bob_comune
+; ============================================================================================
+; Pezzi comuni ai due renderer e dati delle sagome
+; ============================================================================================
+* = $a9f2
+gl_palla
+!source "src/bob/dati_palla_glifi.inc"
+mappe_palla
+!source "src/bob/dati_palla_mappe.inc"
+!if * > $ae8a { !error "gl_palla: oltre $ae8a ", * }
+
+* = $9848
+gl_volto
+!source "src/bob/dati_volto_glifi.inc"
+mappe_volto
+!source "src/bob/dati_volto_mappe.inc"
+doppio  !for .i,0,20 { !byte .i*2 }
+riga_lo !for .i,0,24 { !byte <(.i*40) }
+riga_hi !for .i,0,24 { !byte >(.i*40) }
+!if * > $9d8c { !error "gl_volto: oltre $9d8c ", * }
+
+* = $9080
+gl_banana
+!source "src/bob/dati_banana_glifi.inc"
+!if * > $9300 { !error "gl_banana: oltre $9300 ", * }
+
+; la regia passa di qui quando cambia onda (byte alto in A); prima sceglieva anche un vecchio renderer
+* = $28eb
+regia_onda_hi
+        sta engine_wave_pointer_hi
+        rts
+
+; le maschere cominciano a inizio pagina: stesso byte basso dei caratteri nel set
+* = $e000
+; mette il carattere X (davanti) sopra Y (dietro) nel prossimo posto libero; torna il codice in A
+; car_lo/car_hi = codice*8
+.gia    ldx z_nuovo
+        jmp .coda
+componi bit z_scorta
+        bmi .gia                        ; composito gia' fatto dall'ombra: serve solo il codice
+        stx z_codice
+        lda car_lo,y
+        sta z_pb
+        lda car_hi,y
+        ora z_pagchr
+        sta z_pb+1
+        lda car_lo,x
+        sta z_pa
+        sta z_pm
+        lda car_hi,x
+        ora z_pagchr
+        sta z_pa+1
+        clc
+        adc z_mascr                     ; pagina delle maschere, contata dal set in uso
+        sta z_pm+1
+        ldx z_nuovo
+        lda car_lo,x
+        sta z_pd
+        lda car_hi,x
+        ora z_pagchr
+        sta z_pd+1
+        ldy #7
+!for .i,0,7 {
+        lda (z_pb),y
+        and (z_pm),y
+        ora (z_pa),y
+        sta (z_pd),y
+!if .i<7 { dey }
+}
+.coda   txa                             ; anello: alla fine si ricomincia
+        inx
+        cpx z_limite
+        bne +
+        ldx z_inizio
++       stx z_nuovo
+        rts
+!if * > $e0f0 { !error "componi: ", * }
+* = $e0f0                               ; byte basso = quello del carattere nel set
+masc_volto
+!source "src/bob/dati_volto_maschere.inc"
+* = $e508
+masc_banana
+!source "src/bob/dati_banana_maschere.inc"
+mappe_banana
+!source "src/bob/dati_banana_mappe.inc"
+!if * > $e802 { !error "maschere: oltre $e802 ", * }
+
+* = $eb60
+masc_palla
+!source "src/bob/dati_palla_maschere.inc"
+!if * > $efc8 { !error "masc_palla: oltre $efc8 ", * }
+
+; codice*8 (basso e alto): posizione del carattere nel set. Le tabelle $ba00/$bb00 della fascia non vanno bene:
+; dopo il codice $e1 ospitano altri dati
+* = $1600
+car_lo  !for .i,0,255 { !byte (.i*8)&255 }
+!if * > $174a { !error "car_lo: ", * }
+
+; dall'altezza dell'onda (0-179): riga di schermo, allineamento e ultima riga. Fisse: cambiare onda non costa.
+; Y del bob = quella di bob_fit_y_table (0-168); 32 = bob larghi, la cui sagoma comincia PALLA_PRIMA righe piu' giu'
+!macro alt_riga .p { !for .i,0,179 { !byte ((.i*169)/180+.p)>>3 } }
+!macro alt_sotto .p { !for .i,0,179 { !byte ((.i*169)/180+.p)&7 } }
+* = $11a0
+tab_riga    +alt_riga 0
+tab_sotto   +alt_sotto 0
+tab32_riga  +alt_riga PALLA_PRIMA
+!if * > $1403 { !error "tabelle bob_onda 1: ", * }
+* = $1eb9
+tab32_sotto +alt_sotto PALLA_PRIMA
+tab32_fondo !for .i,0,179 { !set .v = (.i*169)/180+PALLA_PRIMA
+ !byte (.v>>3)+3+((.v&7)>=33-PALLA_RIGHE) }      ; 4 righe di caratteri, 5 se sborda
+car_hi  !for .i,0,255 { !byte (.i*8)>>8 }
+!if * > $2180 { !error "tabelle bob_onda 2: ", * }
+
+; indirizzi d'ingresso nel codice srotolato, uno per riga
+* = $c110
+copia0_lo   +indirizzi_lo copia0,12
+copia0_hi   +indirizzi_hi copia0,12
+copia1_lo   +indirizzi_lo copia1,12
+copia1_hi   +indirizzi_hi copia1,12
+puli0_lo    +indirizzi_lo puli0,6
+puli0_hi    +indirizzi_hi puli0,6
+puli1_lo    +indirizzi_lo puli1,6
+puli1_hi    +indirizzi_hi puli1,6
+can0_lo     +spec_lo can0,SPEC_CAN
+can0_hi     +spec_hi can0,SPEC_CAN
+can1_lo     +spec_lo can1,SPEC_CAN
+can1_hi     +spec_hi can1,SPEC_CAN
+!source "src/bob/coppie_indirizzi.inc"
+!if * > $c2f0 { !error "indirizzi: ", * }
+
+; copia e pulizia delle colonne (cammina.a)
+* = $6b78
+copia1      +copia_colonne $4000,$4400
+puli1       +pulisci_colonna $4400
+!if * > $6e18 { !error "copia1: ", * }
+* = $7a18
+copia0      +copia_colonne $4400,$4000
+puli0       +pulisci_colonna $4000
+!if * > $7d5b { !error "copia0: ", * }

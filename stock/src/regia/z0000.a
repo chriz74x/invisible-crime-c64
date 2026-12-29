@@ -1,0 +1,47 @@
+; regia: pezzi nella zona $0000-$0fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $0e32
+
+ysamp
+    lda loff                            ; $0e32  ad ec 1c
+    sta lsamp                           ; $0e35  8d 3f 0e
+    lda ScrollYC64                      ; $0e38  ad 4c 83
+    sta $0c59                           ; $0e3b  8d 59 0c
+    rts                                 ; $0e3e  60
+    !byte $00,$ad,$77                                                    ; $0e3f
+L_0e42
+    ldx #$18                            ; $0e42  a2 18
+    lda #$00                            ; $0e44  a9 00
+L_0e46
+    sta $d400,x                         ; $0e46  9d 00 d4
+    dex                                 ; $0e49  ca
+    bpl L_0e46                          ; $0e4a  10 fa
+    ldx #$02                            ; $0e4c  a2 02
+L_0e4e
+    lda $e89a,x                         ; $0e4e  bd 9a e8
+    sta $790c,x                         ; $0e51  9d 0c 79
+    lda $e89d,x                         ; $0e54  bd 9d e8
+    sta $790f,x                         ; $0e57  9d 0f 79
+    lda #$01                            ; $0e5a  a9 01
+    sta $7912,x                         ; $0e5c  9d 12 79
+    lda #$00                            ; $0e5f  a9 00
+    sta $7915,x                         ; $0e61  9d 15 79
+    sta $7918,x                         ; $0e64  9d 18 79
+    sta mrowhi,x                        ; $0e67  9d 21 79
+    sta $7924,x                         ; $0e6a  9d 24 79
+    dex                                 ; $0e6d  ca
+    bpl L_0e4e                          ; $0e6e  10 de
+    lda #$ff                            ; $0e70  a9 ff
+    sta $7905                           ; $0e72  8d 05 79
+    lda #$00                            ; $0e75  a9 00
+    sta $790b                           ; $0e77  8d 0b 79
+    lda #$0f                            ; $0e7a  a9 0f
+    sta $d418                           ; $0e7c  8d 18 d4
+    rts                                 ; $0e7f  60
+L_0e80
+    lda $7905                           ; $0e80  ad 05 79
+    bmi L_0ec5                          ; $0e83  30 40
+    lda $7907                           ; $0e85  ad 07 79  (mai eseguito)
+    beq L_0ea8                          ; $0e88  f0 1e  (mai eseguito)
+    bmi L_0e97                          ; $0e8a  30 0b  (mai eseguito)

@@ -1,0 +1,9 @@
+; zone: pezzi nella zona $c000-$cfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $c000
+
+
+L_c000
+    rts                                 ; $c000  60
+    !byte $00,$bd,$ae,$95,$9d,$00,$04,$e8,$d0,$f7,$a2,$00,$bd,$09,$1c,$9d ; $c001

@@ -1,0 +1,21 @@
+; mondo: pezzi nella zona $c000-$cfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $cf80
+
+tune2
+    ldx #$a2                            ; $cf80  a2 a2
+    cmp #$ba                            ; $cf82  c9 ba
+    bcc store                           ; $cf84  90 13
+    ldy pval                            ; $cf86  ac ff 66
+    cpy #$03                            ; $cf89  c0 03
+    bne store                           ; $cf8b  d0 0c
+    ldx #$4c                            ; $cf8d  a2 4c
+    ldy #$a9                            ; $cf8f  a0 a9
+    sty L_f48d+1                        ; $cf91  8c 8e f4
+    ldy #$f4                            ; $cf94  a0 f4
+    sty dl1                             ; $cf96  8c 8f f4
+store
+    stx L_f48d                          ; $cf99  8e 8d f4
+    jmp plan                            ; $cf9c  4c 02 8c
+    !byte $a5,$05,$33,$00,$36,$37,$3a,$3b,$3e,$3f,$41,$00,$00,$00 ; $cf9f

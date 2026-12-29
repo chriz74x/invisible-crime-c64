@@ -1,0 +1,256 @@
+; ============================================================================================
+; LOGO NEL BORDO BASSO, VERSIONE D64: una fila di 7 sprite hires allargati, righe 256-273
+;  riga 228  logo_prepara  X, larghezza, modo (mondo e fascia hanno finito, o la fascia usa gli stessi valori)
+;  riga 249  logo_bordo    24 righe: il bordo basso non si chiude. Poi la riga blu, con gli stessi tempi di prima
+;  riga 248  logo_attesa1/2 quote, disegni, colori, nelle attese intorno alla riga blu (a fascia bassa: logo_tutto, riga 252). La Y e' 255 perche' a fascia bassa gli stessi sprite sono occupati fino a riga 254
+;  da 277    rombo_se      finito il logo si prepara il rombo; non serve essere puntuali, basta prima di riga 82
+; Le righe 18-20 dei blocchi devono restare vuote: a fascia bassa si vedono per un attimo sotto la riga blu.
+; ============================================================================================
+!zone logo_d64
+LOGO_QUOTA  = 252
+!macro logo_punta .i,.b {
+        lda #<(.b/64)
+        sta $43f8+.i
+        sta $47f8+.i
+}
+!macro logo_punte .a,.z {
+!for .i,.a,.z {
+!if .i=0 { +logo_punta 0,LOGO_B0 }
+!if .i=1 { +logo_punta 1,LOGO_B1 }
+!if .i=2 { +logo_punta 2,LOGO_B2 }
+!if .i=3 { +logo_punta 3,LOGO_B3 }
+!if .i=4 { +logo_punta 4,LOGO_B4 }
+!if .i=5 { +logo_punta 5,LOGO_B5 }
+!if .i=6 { +logo_punta 6,LOGO_B6 }
+} }
+* = $bc00
+logo_prepara                            ; (X e Y servono a chi chiama)
+        jsr logo_tempo
+        lda #$60
+        sta $d010
+        lda #24
+        sta $d000
+        lda #72
+        sta $d002
+        lda #120
+        sta $d004
+        lda #168
+        sta $d006
+        lda #216
+        sta $d008
+        lda #8
+        sta $d00a
+        lda #56
+        sta $d00c
+        lda #$7f
+        sta $d01d
+        lda #$80
+        sta $d01c
+        sta $d01b
+        rts
+!if * > $bc58 { !error "logo_prepara: ", * }
+* = $bc5b
+logo_bordo                              ; 21 cicli, chiamata compresa
+        lda #$13
+        sta $d011
+        bit $02
+        rts
+logo_testo
+        jsr maskframe
+        jmp rombo_se
+logo_y  !byte 0                         ; quota della fascia
+rombo_fatto !byte 0
+!if * > $bc80 { !error "logo_bordo: ", * }
+; I due pezzi qui sotto stanno nelle attese a vuoto che c'erano prima e dopo la riga blu: durano esattamente come quelle.
+* = $24d0
+logo_attesa1                            ; 3+103 cicli, come "ldx #$15" e il suo giro
+        lda #LOGO_QUOTA
+!for .i,0,6 { sta $d001+.i*2 }
+        +logo_punte 0,3
+        jmp logo_attesa1b
+!if * > $252f { !error "logo_attesa1: ", * }
+* = $b7d5
+logo_attesa2                            ; 3+54 cicli, come "ldx #$0a", il suo giro e tre nop
+        lda logo_colore
+!for .i,0,6 { sta $d027+.i }
+        lda logo_acceso                 ; 0 = logo spento (logo_tempo)
+        sta $d015
+        lda #0
+        sta rombo_fatto                 ; vuol dire anche "il logo e' pronto"
+        nop
+        bit $02
+        lda #0
+        sta $d021
+        jmp raster_finish_low_path
+!if * > $b825 { !error "logo_attesa2: ", * }
+* = $17bf
+logo_attesa1b
+        +logo_punte 4,6
+        jmp L_8e03+2
+!if * > $17ff { !error "logo_attesa1b: ", * }
+* = $14c4
+rombo_d010                              ; "sta $d010" del frame: sposta lo sprite 5, quindi prima deve finire il logo
+-       jsr rombo_se
+        lda rombo_fatto
+        beq -                           ; (raro, e solo nei frame in anticipo)
+        lda #$40
+        sta $d010
+        rts
+!if * > $14fd { !error "rombo_d010: ", * }
+* = $0bcf
+rombo_se                                ; A resta com'era
+        pha
+        lda rombo_fatto
+        bne .no
+        lda $d011
+        bmi .giu
+        lda $d012
+        cmp #230
+        bcc .si                         ; gia' in cima al frame dopo
+.no     pla
+        rts
+; (senza luce non c'e' da aspettare)
+.giu    lda logo_acceso
+        beq .si
+        lda $d012
+        cmp #<277
+        bcc .no
+.si     inc rombo_fatto
+        pla
+        jmp rombo_pronto
+!if * > $0c27 { !error "rombo_se: ", * }
+!source "src/logo/logo_d64.inc"
+
+; Il mondo puo' essere ancora in disegno (righe vuote, o un avanzo) quando il logo sposta i suoi sprite: da qui in poi e' vuoto.
+MONDO_VUOTO = $7700                     ; quello che gia' copre il mondo (puntatore $dc): vuoto dalla seconda riga
+* = $bdd0
+mondo_spegni
+        lda #(MONDO_VUOTO&$3fff)/64
+!for .i,0,3 {
+        sta $43f8+.i
+        sta $47f8+.i
+}
+        jmp resetspr
+!if * > $be00 { !error "mondo_spegni: ", * }
+
+; COMPARSA DEL LOGO: una volta sola, all'avvio, a onde ferme (le onde partono al frame 576).
+;  Dal frame 100 al 299 il logo c'e' (nero, lo illumina luce_d64.a); poi tutto torna com'era.
+LOGO_DA = 100                           ; prima era 300-540: finito prima dei cambi di forma e con la luce corta
+LOGO_A = 300
+* = $7473
+logo_tempo                              ; un frame; cambia solo A
+        inc lt_n
+        bne +
+        inc lt_i
++       lda lt_i
+        cmp #>LOGO_DA
+        bne +
+        lda lt_n
+        cmp #<LOGO_DA
+        bne +
+        lda #$7f
+        sta logo_acceso
++       lda lt_i
+        cmp #>LOGO_A
+        bne +
+        lda lt_n
+        cmp #<LOGO_A
+        bne +
+        lda #0
+        sta logo_acceso
+        jmp lu_fine
++       rts
+!if * > $74af { !error "logo_tempo: ", * }
+* = $0e01
+lt_i        !byte 0
+lt_n        !byte 0
+logo_acceso !byte 0
+logo_colore !byte 0                     ; sempre nero
+!if * > $0e32 { !error "logo dati: ", * }
+
+; Finito il logo, il demo torna esattamente quello col solo rombo: si rimettono le istruzioni del demo senza logo.
+!macro metti .dove,.val {
+        lda #.val
+        sta .dove
+}
+* = $93f5
+logo_stacca                             ; (A libera; X e Y non si toccano)
+        php
+        sei
+        +metti ag_d010,$8d              ; sta $d010
+        +metti ag_d010+1,$10
+        +metti ag_d010+2,$d0
+        +metti ag_prepara,$a9           ; lda #$4f : sta $d010 : rts
+        +metti ag_prepara+1,$4f
+        +metti ag_prepara+2,$8d
+        +metti ag_prepara+3,$10
+        +metti ag_prepara+4,$d0
+        +metti ag_prepara+5,$60
+        +metti ag_spegni+1,<resetspr
+        jmp logo_stacca2
+!if * > $942e { !error "stacca: ", * }
+* = $7c73
+logo_stacca2
+        +metti ag_spegni+2,>resetspr
+        +metti ag_rombo,$20             ; jsr rombo_pronto
+        +metti ag_rombo+1,<rombo_pronto
+        +metti ag_rombo+2,>rombo_pronto
+        +metti rombo_se,$60             ; rts: il rombo non lo prepara piu' lui
+        +metti ag_pronto+1,<zm_top
+        +metti ag_pronto+2,>zm_top
+        +metti ag_testo+1,<maskframe
+        +metti ag_testo+2,>maskframe
+        plp
+        rts
+!if * > $7caf { !error "stacca2: ", * }
+
+
+!source "src/logo/luce_d64.a"
+
+; Avvio del demo: initram (fascia/z6000.a) riempie $d000-$ddff con l'I/O spento per ~1,5 frame; gli interrupt intanto
+; scrivono i registri del VIC nella RAM, e il VIC mostrava lo schermo grezzo (i caratteri dei bob a colori). Schermo spento
+; finche' la catena non lo riaccende (al primo frame con l'I/O acceso). Prende il posto di "lda $01 : pha".
+* = $06ce
+fascia_nero
+        jsr avvio_riarma
+        pla
+        tax
+        pla
+        tay
+        lda $01
+        pha
+        tya
+        pha
+        txa
+        pha
+        rts
+fascia_nero2                            ; al posto di "inc fontdone" in fontcopy: la prima maskframe copia il font con l'I/O
+        inc fontdone                    ; spento, dentro l'interrupt, e per un frame il VIC non veniva programmato
+        lda $01
+        pha
+        lda #$35
+        sta $01
+        jsr avvio_riarma
+        pla
+        sta $01
+        rts
+avvio_riarma                            ; schermo spento ora, e riacceso AVVIO_FRAME frame dopo l'ultima inizializzazione lunga
+        lda #AVVIO_FRAME                ; (initram gira piu' volte all'avvio, in tempi che cambiano con l'emulatore)
+        sta avvio_n
+        lda #$0b
+        sta d011_avvio
+        sta $d011
+        rts
+avvio_conta                             ; ogni frame (da luce)
+        lda d011_avvio
+        cmp #$1b
+        beq +
+        dec avvio_n
+        bne +
+        lda #$1b
+        sta d011_avvio
++       jmp zm_top
+AVVIO_FRAME = 16
+avvio_n     !byte AVVIO_FRAME
+d011_avvio  !byte $0b
+!if * > $071a { !error "fascia_nero: ", * }

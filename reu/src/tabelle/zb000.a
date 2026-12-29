@@ -1,0 +1,10 @@
+; tabelle: pezzi nella zona $b000-$bfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $b63f
+
+    !binary "dati/grezzi/img_b63f_b800.bin"    ; $b63f-$b800, 450 byte
+
+* = $b89e
+
+    !binary "dati/grezzi/img_b89e_bc57.bin"    ; $b89e-$bc57, 954 byte

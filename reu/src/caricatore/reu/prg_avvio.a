@@ -1,0 +1,35 @@
+!cpu 6510
+!source "build/reu_offsets.inc"
+; Programma di avvio (BASIC: 10 SYS2061). Copia il pacchetto di avvio dalla REU in $C000 e lo esegue.
+REU_CMD = $df01
+REU_C64 = $df02
+REU_REU = $df04
+REU_LEN = $df07
+REU_CTL = $df0a
+
+
+* = $0801
+        !word line2, 10
+        !byte $9e
+        !text "2061"
+        !byte 0
+line2  !word 0
+        lda #0
+        sta REU_CTL
+        lda #<CPAK_REU
+        sta REU_REU
+        lda #>CPAK_REU
+        sta REU_REU+1
+        lda #(CPAK_REU >> 16)
+        sta REU_REU+2
+        lda #<$c000
+        sta REU_C64
+        lda #>$c000
+        sta REU_C64+1
+        lda #<CPAK_LEN
+        sta REU_LEN
+        lda #>CPAK_LEN
+        sta REU_LEN+1
+        lda #$91
+        sta REU_CMD
+        jmp $c000

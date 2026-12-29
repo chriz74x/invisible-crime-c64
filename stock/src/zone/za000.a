@@ -1,0 +1,46 @@
+; zone: pezzi nella zona $a000-$afff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $ae8a
+
+L_ae8a
+    beq L_aec4                          ; $ae8a  f0 38
+    bmi L_aea5                          ; $ae8c  30 17
+    clc                                 ; $ae8e  18
+    adc $7939,x                         ; $ae8f  7d 39 79
+    sta $7939,x                         ; $ae92  9d 39 79
+    lda $793c,x                         ; $ae95  bd 3c 79
+    adc #$00                            ; $ae98  69 00
+    sta $793c,x                         ; $ae9a  9d 3c 79
+    cmp $3fa0,y                         ; $ae9d  d9 a0 3f
+    bcc L_aec4                          ; $aea0  90 22
+    jmp L_aeb9                          ; $aea2  4c b9 ae
+L_aea5
+    clc                                 ; $aea5  18
+    adc $7939,x                         ; $aea6  7d 39 79
+    sta $7939,x                         ; $aea9  9d 39 79
+    lda $793c,x                         ; $aeac  bd 3c 79
+    adc #$ff                            ; $aeaf  69 ff
+    sta $793c,x                         ; $aeb1  9d 3c 79
+    cmp $3f88,y                         ; $aeb4  d9 88 3f
+    bcs L_aec4                          ; $aeb7  b0 0b
+L_aeb9
+    lda $793f,x                         ; $aeb9  bd 3f 79
+    eor #$ff                            ; $aebc  49 ff
+    clc                                 ; $aebe  18
+    adc #$01                            ; $aebf  69 01
+    sta $793f,x                         ; $aec1  9d 3f 79
+L_aec4
+    ldy $e894,x                         ; $aec4  bc 94 e8
+    lda $7933,x                         ; $aec7  bd 33 79
+    clc                                 ; $aeca  18
+    adc $7948,x                         ; $aecb  7d 48 79
+    sta $d400,y                         ; $aece  99 00 d4
+    lda $7936,x                         ; $aed1  bd 36 79
+    adc $794b,x                         ; $aed4  7d 4b 79
+    sta $d401,y                         ; $aed7  99 01 d4
+    lda $7939,x                         ; $aeda  bd 39 79
+    sta $d402,y                         ; $aedd  99 02 d4
+    lda $793c,x                         ; $aee0  bd 3c 79
+    sta $d403,y                         ; $aee3  99 03 d4
+    jmp L_bd03                          ; $aee6  4c 03 bd

@@ -1,0 +1,58 @@
+!zone avvio_reu
+; REU: schermo spento ($d011 senza DEN) all'inizio del demo e durante le inizializzazioni lunghe a I/O spento
+; (initram, copia del font), dove nessuno riprogramma il VIC e si vedrebbero i caratteri grezzi.
+; Ogni inizializzazione riarma il conto: lo schermo si accende AVVIO_FRAME frame dopo l'ultima.
+; Le scritture di $d011 dopo la riga 48 (logo.a) passano per avvio_m / avvio_1b.
+* = $1d00                               ; memoria libera (liberi_reu.a, mai usata: mappa d'uso REU)
+AVVIO_FRAME = 16
+
+fascia_nero                             ; al posto di "lda $01 : pha" prima di initram
+        jsr avvio_riarma
+        pla
+        tax
+        pla
+        tay
+        lda $01
+        pha
+        tya
+        pha
+        txa
+        pha
+        rts
+
+fascia_nero2                            ; al posto di "inc fontdone" in fontcopy (gira a I/O spento)
+        inc fontdone
+        lda $01
+        pha
+        lda #$35
+        sta $01
+        jsr avvio_riarma
+        pla
+        sta $01
+        rts
+
+avvio_riarma
+        lda #AVVIO_FRAME
+        sta avvio_n
+        lda #$ef
+        sta avvio_m
+        lda #$0b
+        sta avvio_1b
+        sta $d011
+        rts
+
+avvio_conta                             ; in testa al frame (logo_quadro)
+        lda avvio_m
+        cmp #$ff
+        beq +
+        dec avvio_n
+        bne +
+        lda #$ff
+        sta avvio_m
+        lda #$1b
+        sta avvio_1b
++       jmp zm_top
+
+avvio_n         !byte AVVIO_FRAME
+avvio_m         !byte $ef               ; $ef: DEN spento, $ff: acceso
+avvio_1b        !byte $0b

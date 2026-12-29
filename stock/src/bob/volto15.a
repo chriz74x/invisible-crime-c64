@@ -1,0 +1,235 @@
+!zone volto15
+; Una colonna di 18 byte per fase modulo 32. Passo 3 e 32 coprimi:
+; nessun conflitto fra le 18 colonne simultanee, anche a cavallo di 127.
+; Solo dopo fontcopy, nella RAM che conteneva il font.
+v_cima = $f780
+v_fondo = $f7a0
+v_cod = $f7c0
+* = $f800
+v_ok !byte 0
+volto_ombra
+        lda #0
+        sta astra_valida
+        lda ombra_sag
+        bne +
+.norm   jmp astra_standard
++       cpx #1
+        bne +
+        stx v_ok
++       lda v_ok
+        beq .norm
+        txa
+        stx z_conta
+        asl
+        adc z_conta
+        adc ombra_fase
+        sec
+        sbc #3
+        and #127
+        tay
+        and #31
+        sta z_k
+        tax
+        lda v_lo,x
+        sta z_st
+        lda v_hi,x
+        sta z_st+1
+        lda ombra_nuovo
+        sta v_cod,x
+        lda ombra_onda
+        sta z_p
+        lda ombra_onda+1
+        sta z_p+1
+        lda (z_p),y
+        tax
+        lda tab32_sotto,x
+        sta z_sopra
+        lda tab32_riga,x
+        sta z_diff
+        lda tab32_fondo,x
+        sta z_fondo
+        tya
+        clc
+        adc #3
+        and #127
+        tay
+        lda (z_p),y
+        tax
+        lda tab32_sotto,x
+        sta z_sotto2
+        ldy z_k
+        lda tab32_fondo,x
+        cmp z_fondo
+        bcs +
+        lda z_fondo
++       sta v_fondo,y
+        lda tab32_riga,x
+        sta z_cima
+        cmp z_diff
+        bcc +
+        lda z_diff
++       sta v_cima,y
+        sta z_tmp
+        ldy #17
+        lda #0
+-       sta (z_st),y
+        dey
+        bpl -
+        lda z_cima
+        sec
+        sbc z_tmp
+        asl
+        tay
+        ldx z_sotto2
+!for .j,0,9 {
+!if .j=8 {
+        cpx #33-VOLTO_RIGHE
+        bcc .davanti
+}
+        lda mappe_volto+.j*8,x
+        sta (z_st),y
+        iny
+}
+.davanti
+        lda z_diff
+        sec
+        sbc z_tmp
+        asl
+        sta z_conta
+        ldx z_sopra
+.cella  lda mappe_volto+80,x
+        beq .avanti
+        ldy z_conta
+        cmp #VOLTO_OPACHI
+        bcs .metti
+        sta z_codice
+        lda (z_st),y
+        beq .solo
+        tay
+        stx z_sopra
+        lda ombra_nuovo
+        pha
+        jsr ombra_componi
+        pla
+        ldx z_sopra
+        ldy z_conta
+        jmp .metti
+.solo   lda z_codice
+.metti  sta (z_st),y
+.avanti inc z_conta
+        txa
+        clc
+        adc #8
+        tax
+        cmp #80
+        bcc .cella
+        rts
+
+!macro indirizzi_volto .shift {
+!for .i,0,31 {
+!if .i<24 { !byte (($6801+.i*18)>>.shift)&255 } else { !byte (($7000+(.i-24)*18)>>.shift)&255 }
+}
+}
+
+
+volto_pulisci
+        lda bob_modo
+        cmp #BMODO_CAMMINA
+        bne .normale
+        lda bob_sagoma
+        beq .normale
+        bit z_scorta
+        bmi .primo
+        ; Al secondo quadro cammina copia l'unione degli estremi vecchi
+        ; e nuovi. Si possono conservare anche qui le quote della palla.
+        lda bob_valido
+        ora bob_valido+1
+        beq .normale
+        bne .largo
+.primo  lda v_ok
+        beq .normale
+.largo  jmp astra_pulisci
+.normale jmp prepara_buffer
+
+!zone volto_ingresso
+volto_prima
+        bit z_scorta
+        bpl .normale
+        lda bob_sagoma
+        beq .normale
+        lda v_ok
+        beq .normale
+        lda #0
+        sta v_ok
+        lda z_fase
+        sta lib_p
+        lda #<volto_colonne
+        sta lib_uscita+1
+        lda #>volto_colonne
+        sta lib_uscita+2
+        jsr lib_disegna
+        lda #<lib_colonne
+        sta lib_uscita+1
+        lda #>lib_colonne
+        sta lib_uscita+2
+        lda z_fase
+        clc
+        adc #PASSO
+        and #127
+        sta bob_fase_onda
+        rts
+.normale jmp cammina
+
+volto_colonne
+        lda z_conta
+        and #31
+        sta z_conta
+.giro   ldy z_conta
+        lda v_lo,y
+        sta z_st
+        lda v_hi,y
+        sta z_st+1
+        lda v_fondo,y
+        sta z_sopra
+        ldx z_col
+        txa
+        lsr
+        tax
+        lda v_cod,y
+        sta cam_codici,x
+        lda v_cima,y
+        sta z_diff
+        +copia_striscia
+        lda z_conta
+        clc
+        adc #3
+        and #31
+        sta z_conta
+        inc z_k
+        lda z_col
+        adc #2
+        sta z_col
+        cmp #38
+        beq +
+        jmp .giro
++       rts
+!if * > $fa00 { !error "volto15 ", * }
+
+* = $7cf3
+v_lo +indirizzi_volto 0
+v_hi +indirizzi_volto 8
+
+* = $cf5e
+trasla_codici
+        lda ombra_codici+2
+        sta ombra_codici+1
+        ldx #$f0
+-       lda ombra_codici+19-256,x
+        sta ombra_codici+18-256,x
+        inx
+        lda ombra_codici+19-256,x
+        sta ombra_codici+18-256,x
+        inx
+        bne -
+        rts
+!if * > $cf80 { !error "trasla_codici" }

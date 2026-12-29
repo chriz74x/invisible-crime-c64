@@ -1,0 +1,19 @@
+; mondo: pezzi nella zona $e000-$efff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $e8c6
+
+bothi
+    ldx #$06                            ; $e8c6  a2 06
+    nop                                 ; $e8c8  ea
+    stx vic_background_color            ; $e8c9  8e 21 d0
+    ldx #$0b                            ; $e8cc  a2 0b
+L_e8ce
+    dex                                 ; $e8ce  ca
+    bne L_e8ce                          ; $e8cf  d0 fd
+    nop                                 ; $e8d1  ea
+
+* = $e8d7
+
+    jmp w3                              ; $e8d7  4c 15 f5
+    !byte $60                                                                ; $e8da

@@ -1,0 +1,13 @@
+; tabelle: pezzi nella zona $6000-$6fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $6800
+
+    !binary "dati/grezzi/img_6800_69ff.bin"    ; $6800-$69ff, 512 byte
+
+* = $6a52 + SPOST_6A
+
+* = $6a52
+    !binary "dati/grezzi/img_6a52_6e17.bin",294,0
+* = $6d3c
+    !binary "dati/grezzi/img_6a52_6e17.bin",220,746

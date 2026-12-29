@@ -1,0 +1,31 @@
+; Scena N11: aggiornamenti scritti in memoria da $b4ef quando la regia carica il file.
+; Formato: indirizzo (2 byte), quanti byte (1), i byte. Fine: quanti = 0.
+
+* = $02e6
+
+    !word $3348
+    !byte 10
+    !byte $15,$05,$ff,$ff,$f0,$b0,$b0,$b0,$bc,$bc
+    !word $3355
+    !byte 92
+    !byte $ff,$ff,$f3,$00,$00,$00,$00,$00,$c5,$05,$16,$1a,$56,$5a,$67,$9a
+    !byte $6b,$af,$a7,$9a,$56,$95,$65,$99,$66,$aa,$fe,$fd,$f5,$d6,$1a,$56
+    !byte $5a,$67,$9a,$6b,$af,$97,$56,$95,$65,$99,$66,$fa,$fa,$fa,$fa,$fa
+    !byte $be,$be,$be,$bf,$bf,$be,$fe,$fe,$fe,$fe,$fe,$fe,$ff,$c0,$f0,$b0
+    !byte $b0,$b0,$bc,$bc,$ff,$ff,$ff,$3f,$0f,$0f,$03,$03,$fa,$fe,$fa,$f9
+    !byte $ea,$ee,$af,$ee,$ea,$aa,$ee,$fa,$aa,$ba,$ff,$bb
+    !word $33b6
+    !byte 168
+    !byte $03,$03,$ff,$ff,$ff,$ab,$aa,$a6,$95,$95,$f0,$b0,$b0,$b0,$bc,$bc
+    !byte $fc,$ff,$3f,$3f,$0f,$ff,$ff,$ff,$ab,$ff,$ff,$3f,$3f,$ff,$ff,$ff
+    !byte $ff,$ff,$f0,$00,$00,$00,$00,$00,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$bf
+    !byte $bf,$bf,$bf,$ff,$fc,$fc,$fc,$fe,$fa,$fb,$eb,$ef,$aa,$ee,$ef,$ab
+    !byte $ef,$ea,$ae,$6f,$ab,$0b,$fe,$ba,$fe,$ba,$fe,$fe,$fb,$ef,$ab,$eb
+    !byte $c0,$80,$00,$00,$00,$f8,$e0,$e0,$a0,$e0,$c5,$95,$56,$99,$65,$a9
+    !byte $66,$5a,$a6,$69,$e8,$f8,$fd,$f9,$fa,$e9,$e5,$a9,$66,$aa,$66,$59
+    !byte $aa,$6e,$9f,$e9,$a5,$e9,$e6,$aa,$66,$a9,$ba,$fe,$fd,$f5,$d5,$05
+    !byte $06,$02,$40,$50,$a0,$60,$90,$50,$95,$65,$a9,$66,$aa,$66,$59,$aa
+    !byte $6e,$03,$03,$0f,$0f,$3f,$ff,$ff,$ff,$ff,$ff,$ab,$aa,$a6,$95,$ff
+    !byte $f7,$da,$56,$9b,$56,$59,$55,$15
+    !word $0000    ; fine
+    !byte 0

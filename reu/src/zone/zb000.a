@@ -1,0 +1,48 @@
+; zone: pezzi nella zona $b000-$bfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $bc58
+
+L_bc58
+
+* = $bc58
+    rts                                 ; $bc58  60
+    !byte $90,$50,$94,$64,$e8,$f8,$fc,$56,$9b,$56,$59,$55,$15,$15,$05,$6a ; $bc59
+    !byte $ee,$ba,$aa,$ba,$ff,$bb,$bf,$ab,$ef,$ab,$ea,$ba,$fe,$ba,$fe,$f8 ; $bc69
+    !byte $f8,$e0,$e0,$a0,$e0,$c0,$80                            ; $bc79
+
+* = $bd00
+
+L_bd00
+    jmp L_fc00                          ; $bd00  4c 00 fc
+L_bd03
+    lda $7918,x                         ; $bd03  bd 18 79
+    and $7915,x                         ; $bd06  3d 15 79
+    sta $e8a0,x                         ; $bd09  9d a0 e8
+    lsr                                 ; $bd0c  4a
+    bcc L_bd2b                          ; $bd0d  90 1c
+    lda $e8a4,x                         ; $bd0f  bd a4 e8
+    bne L_bd2b                          ; $bd12  d0 17
+    lda mrowhi,x                        ; $bd14  bd 21 79
+    and #$f0                            ; $bd17  29 f0
+    sta $d405,y                         ; $bd19  99 05 d4
+    lda $e8a0,x                         ; $bd1c  bd a0 e8
+    sta $d404,y                         ; $bd1f  99 04 d4
+    lda mrowhi,x                        ; $bd22  bd 21 79
+    sta $d405,y                         ; $bd25  99 05 d4
+    jmp L_bd37                          ; $bd28  4c 37 bd
+L_bd2b
+    lda mrowhi,x                        ; $bd2b  bd 21 79
+    sta $d405,y                         ; $bd2e  99 05 d4
+    lda $e8a0,x                         ; $bd31  bd a0 e8
+    sta $d404,y                         ; $bd34  99 04 d4
+L_bd37
+    lda $7924,x                         ; $bd37  bd 24 79
+    sta $d406,y                         ; $bd3a  99 06 d4
+    lda $e8a0,x                         ; $bd3d  bd a0 e8
+    and #$01                            ; $bd40  29 01
+    sta $e8a4,x                         ; $bd42  9d a4 e8
+    rts                                 ; $bd45  60
+    !byte $01,$00,$00,$00,$40,$dc,$58,$cc,$4c,$4c,$4d,$4d,$40,$dc,$58,$cc ; $bd46
+    !byte $4c,$4c,$4d,$4d,$9c,$7c,$74,$20,$82,$fa,$72,$ea,$62,$da,$52,$ca ; $bd56
+    !byte $42,$ba                                                          ; $bd66

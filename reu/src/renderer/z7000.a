@@ -1,0 +1,31 @@
+; renderer: pezzi nella zona $7000-$7fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $746e
+
+    sta L_63df+1                        ; $746e  8d e0 63
+    lda $74c8,x                         ; $7471  bd c8 74
+* = $76d9
+
+L_76d9
+    lda $7912,x                         ; $76d9  bd 12 79
+    cmp #$01                            ; $76dc  c9 01
+    bne L_76e3                          ; $76de  d0 03
+    jmp L_8a14                          ; $76e0  4c 14 8a
+L_76e3
+    cmp #$02                            ; $76e3  c9 02
+    bne L_76fc                          ; $76e5  d0 15
+    jsr gbend                           ; $76e7  20 a7 e8
+    bcc L_76fc                          ; $76ea  90 10
+    lda mrowhi,x                        ; $76ec  bd 21 79
+    and #$f0                            ; $76ef  29 f0
+    sta mrowhi,x                        ; $76f1  9d 21 79
+    lda $7924,x                         ; $76f4  bd 24 79
+    and #$f0                            ; $76f7  29 f0
+    sta $7924,x                         ; $76f9  9d 24 79
+L_76fc
+    jmp L_8a26                          ; $76fc  4c 26 8a
+* = $7fbc
+
+    lda screen_row_offset_lo,x          ; $7fbc  bd 1a b7
+    clc                                 ; $7fbf  18

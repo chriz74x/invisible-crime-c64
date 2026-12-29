@@ -1,0 +1,6 @@
+; renderer: pezzi nella zona $4000-$4fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $48f5
+
+    !byte $d0,$00,$b6,$a9,$00,$00,$00,$00,$00,$00,$00,$a5,$ec,$c9,$05,$f0 ; $48f5

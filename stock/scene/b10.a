@@ -1,0 +1,31 @@
+; Scena B10: aggiornamenti scritti in memoria da $b4ef quando la regia carica il file.
+; Formato: indirizzo (2 byte), quanti byte (1), i byte. Fine: quanti = 0.
+
+!source "config/build.inc"
+
+* = $02e6
+
+    !word $faae
+    !byte 169
+    !byte $6a,$9a,$bb,$bf,$6a,$5e,$af,$6b,$9b,$50,$ba,$fe,$fe,$fb,$d6,$59
+    !byte $55,$15,$ba,$fe,$fe,$f7,$da,$6b,$af,$67,$ba,$fe,$fd,$f5,$c5,$16
+    !byte $1a,$56,$ba,$fe,$bf,$ee,$6a,$ea,$6a,$6e,$ba,$fe,$bf,$ee,$6a,$ea
+    !byte $6a,$5e,$ba,$fe,$ba,$fe,$ff,$ff,$e7,$9a,$ba,$fe,$ba,$fe,$fe,$f0
+    !byte $c0,$00,$ba,$fe,$ba,$fe,$fe,$f2,$c0,$00,$ba,$fe,$ba,$fe,$fe,$fb
+    !byte $ef,$67,$ba,$fe,$ba,$fe,$fe,$f6,$da,$67,$ba,$fe,$ba,$fe,$fd,$f6
+    !byte $c2,$02,$ba,$fe,$ba,$fe,$fd,$f5,$c6,$02,$ba,$fe,$ba,$fe,$ba,$fe
+    !byte $fe,$fb,$ba,$fe,$ba,$fe,$ba,$fe,$fd,$f5,$ba,$aa,$ba,$ff,$bb,$bf
+    !byte $aa,$6e,$ba,$aa,$7a,$5f,$ab,$6f,$9a,$5e,$ba,$7e,$5f,$ae,$6a,$9a
+    !byte $5a,$96,$a0,$60,$90,$50,$94,$64,$e8,$f9,$a0,$60,$95,$55,$96,$65
+    !byte $e9,$f9,$af,$eb,$cb,$80,$00,$00,$00
+    !word $6a57 + SPOST_6A
+    !byte 104
+    !byte $00,$af,$eb,$ff,$aa,$ae,$6f,$ab,$0b,$af,$6e,$9a,$5a,$96,$66,$ea
+    !byte $fa,$af,$6a,$9e,$5f,$97,$67,$e8,$f8,$af,$67,$9a,$96,$9b,$56,$95
+    !byte $65,$ae,$6f,$ab,$0b,$00,$40,$50,$a0,$ae,$6f,$9e,$5a,$96,$66,$ea
+    !byte $fa,$ae,$6f,$5b,$ab,$60,$90,$50,$94,$ab,$6b,$90,$50,$94,$64,$e8
+    !byte $f8,$aa,$ee,$ff,$ae,$6a,$ea,$6a,$ee,$aa,$ea,$ee,$ba,$aa,$ba,$ff
+    !byte $bb,$aa,$ea,$6a,$ee,$ba,$aa,$ba,$ff,$aa,$ba,$ff,$bb,$bf,$aa,$6e
+    !byte $5f,$aa,$ba,$ff,$7b,$5f,$aa,$6e
+    !word $0000    ; fine
+    !byte 0

@@ -1,0 +1,97 @@
+; mondo: pezzi nella zona $7000-$7fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $79f5
+
+baseptr
+    ldx #$39                            ; $79f5  a2 39
+    ldy #$3b                            ; $79f7  a0 3b
+L_79f9
+    stx $43f8                           ; $79f9  8e f8 43
+    stx $47f8                           ; $79fc  8e f8 47
+    sty $43f9                           ; $79ff  8c f9 43
+    sty $47f9                           ; $7a02  8c f9 47
+    lda #$3d                            ; $7a05  a9 3d
+    sta $43fa                           ; $7a07  8d fa 43
+    sta $47fa                           ; $7a0a  8d fa 47
+    lda #$cb                            ; $7a0d  a9 cb
+    sta $43fb                           ; $7a0f  8d fb 43
+    sta $47fb                           ; $7a12  8d fb 47
+    rts                                 ; $7a15  60
+* = $7a16
+    !byte $00,$00
+
+* = $7d5b
+
+third
+
+* = $7d5b
+    jsr prep3                           ; $7d5b  20 61 7d
+    jmp popped                          ; $7d5e  4c 27 0d
+prep3
+    ldx #$39                            ; $7d61  a2 39
+    ldy #$3b                            ; $7d63  a0 3b
+wait3
+    cmp vic_raster                      ; $7d65  cd 12 d0
+    bne wait3                           ; $7d68  d0 fb
+go3
+    jmp L_79f9                          ; $7d6a  4c f9 79
+    !byte $0c                                                                ; $7d6d
+gate
+    lda #$03                            ; $7d6e  a9 03
+    sta cia2_irq_control                ; $7d70  8d 0d dd
+    lda #$60                            ; $7d73  a9 60
+!if TARGET = TARGET_REU {
+    jsr stelle_d010
+} else {
+    sta vic_sprite_x_msb                ; $7d75  8d 10 d0
+}
+    lda #$80                            ; $7d78  a9 80
+    sta L_2321+1                        ; $7d7a  8d 22 23
+    lda $d026                           ; $7d7d  ad 26 d0
+    sta $797b                           ; $7d80  8d 7b 79
+    lda #$00                            ; $7d83  a9 00
+    sta step+1                          ; $7d85  8d 7d b8
+    lda scroll_y_top                    ; $7d88  ad 5a 0c
+    jmp tune                            ; $7d8b  4c 78 7e
+    !byte $a5,$a5,$08,$4c,$00,$4f,$50,$52,$53,$19,$85,$80,$33,$19,$36,$39 ; $7d8e
+    !byte $19,$00,$3b,$02,$80,$3a,$2f,$85,$97,$2f,$08,$2f,$30,$32,$33,$19 ; $7d9e
+    !byte $36,$9d,$19,$25,$75,$28,$29,$2b,$2c,$2e,$00,$02,$75,$4a,$33,$9d ; $7dae
+    !byte $67,$35,$08,$00,$3d,$3f,$40,$19,$43,$9e,$19,$25,$87,$28,$29,$2b ; $7dbe
+    !byte $2c,$2e,$00,$02,$87,$a3,$31,$9e,$7f,$35,$08,$00,$4b,$4d,$4e,$19 ; $7dce
+    !byte $51,$80,$19,$34,$87,$37,$38,$19,$3a,$3c,$00,$02,$80,$3a,$2f,$87 ; $7dde
+    !byte $a2,$31,$04,$03,$04,$07,$08,$0b,$0c,$0f,$10,$00,$00,$00,$00,$00 ; $7dee
+    !byte $00,$00                                                          ; $7dfe
+
+* = $7e78
+
+tune
+    jsr resett                          ; $7e78  20 5b 8a
+    stx dl1                             ; $7e7b  8e 8f f4
+    cmp #$ba                            ; $7e7e  c9 ba
+    bcc old                             ; $7e80  90 08
+    lda #$0a                            ; $7e82  a9 0a
+    ldx #$02                            ; $7e84  a2 02
+    ldy #$0c                            ; $7e86  a0 0c
+    bne set                             ; $7e88  d0 06
+old
+    lda #$0e                            ; $7e8a  a9 0e
+    ldx #$06                            ; $7e8c  a2 06
+    ldy #$12                            ; $7e8e  a0 12
+set
+    sta L_f48d+1                        ; $7e90  8d 8e f4
+    stx p1path+1                        ; $7e93  8e 98 f4
+    sty p2path+1                        ; $7e96  8c a3 f4
+    lda scroll_y_top                    ; $7e99  ad 5a 0c
+    jmp tune2                           ; $7e9c  4c 80 cf
+    !byte $a5,$07,$11,$12,$14,$15,$8c,$19,$83,$97,$4a,$4b,$4e,$4f,$52,$00 ; $7e9f
+    !byte $03,$83,$0f,$2f,$8c,$fd,$34,$97,$8f,$30,$07,$20,$21,$23,$24,$27 ; $7eaf
+    !byte $28,$84,$86,$07,$85,$0b,$0c,$0f,$10,$03,$84,$ea,$32,$85,$6c,$2e ; $7ebf
+    !byte $86,$64,$2e,$07,$54,$00,$57,$58,$5b,$a3,$5f,$a5,$a7,$39,$3c,$3d ; $7ecf
+    !byte $00,$40,$03,$a3,$6f,$2e,$a5,$77,$2e,$a7,$94,$32,$04,$5b,$86,$5e ; $7edf
+    !byte $7f,$19,$1a,$85,$09,$03,$7f,$d4,$2e,$85,$69,$2f,$86,$46,$2f,$00 ; $7eef
+    !byte $00,$00,$00,$00,$60,$60,$60,$60,$08,$00,$00,$00,$00,$33,$47,$63 ; $7eff
+    !byte $77,$93,$a7,$c3,$d7,$23,$53,$83,$b3,$00,$5f,$ab,$82,$2d,$b4,$9d ; $7f0f
+    !byte $82,$00,$d7,$ce,$bb,$00,$19,$19,$23,$1a,$c3,$0d,$0d,$00,$bf,$23 ; $7f1f
+    !byte $eb,$91,$e8,$aa,$61,$87,$92,$e6,$78,$3e,$4e,$6e,$7e,$9e,$ae,$ce ; $7f2f
+    !byte $de                                                                ; $7f3f

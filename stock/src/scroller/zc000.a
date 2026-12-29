@@ -1,0 +1,9 @@
+; scroller: pezzi nella zona $c000-$cfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $c100
+
+scroll_init_bars_dispatch
+    jmp S2_k16                          ; $c100  4c 80 84
+* = $c103
+    !byte $06,$3e,$00,$41,$95,$44,$8f,$19,$76,$94,$19,$00,$3b

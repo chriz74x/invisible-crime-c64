@@ -1,0 +1,25 @@
+; zone: pezzi nella zona $8000-$8fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $8d02
+
+L_8d02
+    cpx #$04                            ; $8d02  e0 04
+    bcs L_8d08                          ; $8d04  b0 02
+    lda #$77                            ; $8d06  a9 77
+L_8d08
+    sta $d7f8,x                         ; $8d08  9d f8 d7
+    rts                                 ; $8d0b  60
+
+* = $8e00
+
+d021_split
+!if TARGET = TARGET_REU {
+    !byte $4c,<logo_riga                ; jmp logo_riga (il terzo byte e' in nucleo/z8000.a)
+} else {
+!if TARGET = TARGET_STOCK {
+    !byte $4c,<logo_attesa1             ; jmp logo_attesa1 (il terzo byte e' in nucleo/z8000.a)
+} else {
+    ldx #$18                            ; $8e00  a2 18
+}
+}

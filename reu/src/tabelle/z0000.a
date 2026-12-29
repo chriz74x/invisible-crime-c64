@@ -1,0 +1,6 @@
+; tabelle: pezzi nella zona $0000-$0fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $0400
+
+    !binary "dati/grezzi/img_0400_0719.bin"    ; $0400-$0719, 794 byte

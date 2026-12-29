@@ -1,0 +1,61 @@
+; renderer: pezzi nella zona $b000-$bfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $b5dc
+
+bob_publish_ready
+    lda buffer_ready                    ; $b5dc  ad 6a b6
+    beq bob_count_publish_hi_LB63E      ; $b5df  f0 5d
+    lda buffer_ready_index              ; $b5e1  ad 69 b6
+    sta buffer_visible                  ; $b5e4  8d 67 b6
+    eor #$01                            ; $b5e7  49 01
+    sta buffer_work                     ; $b5e9  8d 68 b6
+    ldx buffer_visible                  ; $b5ec  ae 67 b6
+    lda ScreenCharsetValues,x           ; $b5ef  bd b2 b6
+bob_publish_vic_d018
+!if TARGET = TARGET_REU {
+    sta logo_d018                       ; va in $d018 a riga 271
+} else {
+    sta vic_memory_pointers             ; $b5f2  8d 18 d0
+}
+    jsr crhook                          ; $b5f5  20 1c 83
+!if TARGET = TARGET_REU {
+    jmp bob_count_publish_lo            ; (i contatori Front* del vecchio renderer non li legge nessuno)
+    !fill $b631-*,$ea
+} else {
+    nop                                 ; $b5f8  ea
+    nop                                 ; $b5f9  ea
+    nop                                 ; $b5fa  ea
+    nop                                 ; $b5fb  ea
+    nop                                 ; $b5fc  ea
+    nop                                 ; $b5fd  ea
+    nop                                 ; $b5fe  ea
+    nop                                 ; $b5ff  ea
+    nop                                 ; $b600  ea
+    lda ReadyGraphic                    ; $b601  ad 79 b6
+    sta FrontGraphic                    ; $b604  8d 81 b6
+    lda ReadyMode                       ; $b607  ad 7a b6
+    sta FrontMode                       ; $b60a  8d 82 b6
+    lda ReadyCount                      ; $b60d  ad 7b b6
+    sta FrontCount                      ; $b610  8d 83 b6
+    lda ReadyBaseGlyphCount             ; $b613  ad 7c b6
+    sta FrontBaseGlyphCount             ; $b616  8d 84 b6
+    lda ReadyCompositeCount             ; $b619  ad 7d b6
+    sta FrontCompositeCount             ; $b61c  8d 85 b6
+    lda ReadyOverflow                   ; $b61f  ad 7e b6
+    sta FrontOverflow                   ; $b622  8d 86 b6
+    lda ReadySkippedCells               ; $b625  ad 7f b6
+    sta FrontSkippedCells               ; $b628  8d 87 b6
+    lda $b680                           ; $b62b  ad 80 b6
+    sta $b688                           ; $b62e  8d 88 b6
+}
+bob_count_publish_lo
+    inc bob_publish_count_lo            ; $b631  ee 77 b6
+    bne bob_count_publish_hi_LB639      ; $b634  d0 03
+bob_count_publish_hi
+    inc bob_publish_count_hi            ; $b636  ee 78 b6
+bob_count_publish_hi_LB639
+    lda #$00                            ; $b639  a9 00
+    sta buffer_ready                    ; $b63b  8d 6a b6
+bob_count_publish_hi_LB63E
+    rts                                 ; $b63e  60

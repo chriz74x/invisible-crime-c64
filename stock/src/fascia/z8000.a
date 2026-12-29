@@ -1,0 +1,150 @@
+; fascia: pezzi nella zona $8000-$8fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $87fd
+
+doshift
+!if TARGET = TARGET_REU {
+    jsr reu_fila_sx                     ; le due righe del testo un carattere a sinistra, col DMA
+    jmp dstail
+    !fill $888f-*,$ea
+} else {
+    ldx qval                            ; $87fd  ae fd 66
+    jsr rowptr                          ; $8800  20 db e8
+    lda $f6                             ; $8803  a5 f6
+    sta L_8864+1                        ; $8805  8d 65 88
+    sta L_8871+1                        ; $8808  8d 72 88
+    sta L_887e+1                        ; $880b  8d 7f 88
+    ora #$01                            ; $880e  09 01
+    sta L_8861+1                        ; $8810  8d 62 88
+    sta L_886e+1                        ; $8813  8d 6f 88
+    sta L_887b+1                        ; $8816  8d 7c 88
+    lda $f7                             ; $8819  a5 f7
+    sta L_8864+2                        ; $881b  8d 66 88
+    sta L_8871+2                        ; $881e  8d 73 88
+    sta L_887e+2                        ; $8821  8d 80 88
+    sta L_8861+2                        ; $8824  8d 63 88
+    sta L_886e+2                        ; $8827  8d 70 88
+    sta L_887b+2                        ; $882a  8d 7d 88
+    lda $f6                             ; $882d  a5 f6
+    clc                                 ; $882f  18
+    adc #$28                            ; $8830  69 28
+    sta L_886a+1                        ; $8832  8d 6b 88
+    sta L_8877+1                        ; $8835  8d 78 88
+    sta L_8884+1                        ; $8838  8d 85 88
+    ora #$01                            ; $883b  09 01
+    sta L_8867+1                        ; $883d  8d 68 88
+    sta L_8874+1                        ; $8840  8d 75 88
+    sta L_8881+1                        ; $8843  8d 82 88
+    lda $f7                             ; $8846  a5 f7
+    adc #$00                            ; $8848  69 00
+    sta L_886a+2                        ; $884a  8d 6c 88
+    sta L_8877+2                        ; $884d  8d 79 88
+    sta L_8884+2                        ; $8850  8d 86 88
+    sta L_8867+2                        ; $8853  8d 69 88
+    sta L_8874+2                        ; $8856  8d 76 88
+    sta L_8881+2                        ; $8859  8d 83 88
+    ldx #$00                            ; $885c  a2 00
+    stx spend                           ; $885e  8e ba 79
+L_8861
+    lda OPERANDO,x                 ; $8861  bd ff ff
+L_8864
+    sta OPERANDO,x                 ; $8864  9d ff ff
+L_8867
+    lda OPERANDO,x                 ; $8867  bd ff ff
+L_886a
+    sta OPERANDO,x                 ; $886a  9d ff ff
+    inx                                 ; $886d  e8
+L_886e
+    lda OPERANDO,x                 ; $886e  bd ff ff
+L_8871
+    sta OPERANDO,x                 ; $8871  9d ff ff
+L_8874
+    lda OPERANDO,x                 ; $8874  bd ff ff
+L_8877
+    sta OPERANDO,x                 ; $8877  9d ff ff
+    inx                                 ; $887a  e8
+L_887b
+    lda OPERANDO,x                 ; $887b  bd ff ff
+L_887e
+    sta OPERANDO,x                 ; $887e  9d ff ff
+L_8881
+    lda OPERANDO,x                 ; $8881  bd ff ff
+L_8884
+    sta OPERANDO,x                 ; $8884  9d ff ff
+    inx                                 ; $8887  e8
+    cpx #$27                            ; $8888  e0 27
+    bne L_8861                          ; $888a  d0 d5
+    jmp dstail                          ; $888c  4c af e9
+}
+    !byte $4c,$00,$1a,$05,$03,$04,$07,$9e,$0b,$a1,$9f,$a0,$70,$71,$04,$9e ; $888f
+    !byte $dc,$2f,$9f,$a7,$36,$a0,$8a,$30,$a1,$e4,$2f,$05,$03,$04,$07,$86 ; $889f
+    !byte $0b,$89,$87,$88,$0d,$0e,$04,$86,$ff,$36,$87,$97,$36,$88,$67,$36 ; $88af
+    !byte $89,$a1,$33,$05,$03,$04,$07,$98,$0b,$ba,$b5,$b8,$1c,$1d,$04,$98 ; $88bf
+    !byte $f7,$36,$b5,$87,$36,$b8,$f9,$32,$ba,$7f,$30,$05,$64,$65,$ba,$b5 ; $88cf
+    !byte $6a,$b8,$6e,$c0,$72,$00,$04,$b5,$f6,$2d,$b8,$fe,$2d,$ba,$42,$30 ; $88df
+    !byte $c0,$f3,$34,$04,$03,$02,$07,$75,$0b,$0a,$0f,$0e,$01,$75,$c2,$31 ; $88ef
+    !byte $00,$a2                                                          ; $88ff
+L_8901
+    bmi L_8949                          ; $8901  30 46
+    cmp #$40                            ; $8903  c9 40
+    bcc L_8909                          ; $8905  90 02
+    ora #$80                            ; $8907  09 80
+L_8909
+    clc                                 ; $8909  18
+    adc $7927,x                         ; $890a  7d 27 79
+    sta $7903                           ; $890d  8d 03 79
+    lda $792d,x                         ; $8910  bd 2d 79
+    beq L_8943                          ; $8913  f0 2e
+    lda $7930,x                         ; $8915  bd 30 79
+    beq L_8934                          ; $8918  f0 1a
+    cmp #$01                            ; $891a  c9 01
+    beq L_8926                          ; $891c  f0 08
+    lda $792d,x                         ; $891e  bd 2d 79
+    and #$0f                            ; $8921  29 0f
+    jmp L_892d                          ; $8923  4c 2d 89
+L_8926
+    lda $792d,x                         ; $8926  bd 2d 79
+    lsr                                 ; $8929  4a
+    lsr                                 ; $892a  4a
+    lsr                                 ; $892b  4a
+    lsr                                 ; $892c  4a
+L_892d
+    clc                                 ; $892d  18
+    adc $7903                           ; $892e  6d 03 79
+    sta $7903                           ; $8931  8d 03 79
+L_8934
+    inc $7930,x                         ; $8934  fe 30 79
+    lda $7930,x                         ; $8937  bd 30 79
+    cmp #$03                            ; $893a  c9 03
+    bne L_8943                          ; $893c  d0 05
+    lda #$00                            ; $893e  a9 00
+    sta $7930,x                         ; $8940  9d 30 79
+L_8943
+    lda $7903                           ; $8943  ad 03 79
+    jmp L_894b                          ; $8946  4c 4b 89
+L_8949
+    and #$7f                            ; $8949  29 7f
+L_894b
+    cmp #$5e                            ; $894b  c9 5e
+    bcc L_8951                          ; $894d  90 02
+    lda #$5d                            ; $894f  a9 5d  (mai eseguito)
+L_8951
+    tay                                 ; $8951  a8
+    lda $1501,y                         ; $8952  b9 01 15
+    sta $7933,x                         ; $8955  9d 33 79
+    lda $155f,y                         ; $8958  b9 5f 15
+    sta $7936,x                         ; $895b  9d 36 79
+    ldy $792a,x                         ; $895e  bc 2a 79
+    lda $3fb8,y                         ; $8961  b9 b8 3f
+    jmp L_8602                          ; $8964  4c 02 86
+    !byte $8d,$11,$d0,$a2,$07,$ca,$d0,$fd,$04,$00,$4c,$75,$88,$00,$00,$00 ; $8967
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $8977
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$05,$64,$65,$bc,$be,$07,$bd,$0b ; $8987
+    !byte $bf,$0f,$10,$04,$bc,$91,$34,$bd,$31,$32,$be,$29,$32,$bf,$39,$32 ; $8997
+    !byte $05,$13,$21,$16,$94,$1a,$96,$97,$95,$00,$2f,$04,$94,$99,$31,$95 ; $89a7
+    !byte $47,$31,$96,$3f,$31,$97,$f7,$be,$05,$13,$32,$16,$83,$1a,$94,$95 ; $89b7
+    !byte $93,$00,$40,$04,$83,$26,$30,$93,$b2,$2e,$94,$aa,$2e,$95,$1f,$36 ; $89c7
+    !byte $05,$13,$42,$16,$a2,$1a,$ad,$ae,$ac,$50,$51,$04,$a2,$f4,$30,$ac ; $89d7
+    !byte $62,$2e,$ad,$5a,$2e,$ae,$37,$cd,$05,$43,$00,$46,$47,$4a,$4b,$4e ; $89e7
+    !byte $4f,$52,$00,$00,$00,$00                                  ; $89f7

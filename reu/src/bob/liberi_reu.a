@@ -1,0 +1,83 @@
+!zone bob_liberi
+; Memoria dei vecchi renderer, libera nella versione REU. Resta dichiarata qui (prima degli altri pezzi, che possono starci sopra)
+; perche' le scene non ci scrivano: vedi strumenti/taglia_scene.py
+* = $0ff1
+!fill 243,0
+* = $11a0
+!fill 540,0
+* = $1600
+!fill 256,0
+* = $17ff
+!fill 146,0
+* = $1aad
+!fill 324,0
+* = $1cfc
+!fill 405,0
+* = $1eb9
+!fill 180,0
+* = $2021
+!fill 256,0
+* = $2139
+!fill 162,0
+* = $2810
+!fill 162,0
+* = $28fc
+!fill 4,0
+* = $2a45
+!fill 1115,0
+* = $36c1
+!fill 63,0
+* = $38b8
+!fill 328,0
+* = $3ab5
+!fill 501,0
+* = $3e06
+!fill 295,0
+* = $4905
+!fill 59,0
+* = $6000
+!fill 567,0
+* = $7c08
+!fill 81,0
+* = $93a2
+!fill 81,0
+* = $9637
+!fill 81,0
+* = $9848
+!fill 184,0
+* = $9b00
+!fill 103,0
+* = $a428
+!fill 172,0
+* = $a500
+!fill 512,0
+* = $a9f2
+!fill 336,0
+* = $ab80
+!fill 512,0
+* = $b182
+!fill 238,0
+* = $b550
+!fill 81,0
+* = $be00
+!fill 162,0
+* = $c110
+!fill 236,0
+* = $c5fc
+!fill 4,0
+* = $e000
+!fill 879,0
+* = $e3b0
+!fill 324,0
+* = $e588
+!fill 464,0
+* = $eb00
+!fill 81,0
+* = $eb60
+!fill 293,0
+* = $f220
+!fill 160,0
+* = $f328
+!fill 162,0
+* = $ff08
+!fill 227,0

@@ -1,0 +1,400 @@
+; stelle: pezzi nella zona $2000-$2fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $223e
+
+star_init
+    jsr scroll_tick                     ; $223e  20 cc 09
+    ldx #$3f                            ; $2241  a2 3f
+    lda #$00                            ; $2243  a9 00
+star_clear
+    sta star_sprite_bitmap_upper,x      ; $2245  9d 00 4c
+    sta star_sprite_bitmap_lower,x      ; $2248  9d 00 4e
+    dex                                 ; $224b  ca
+    bpl star_clear                      ; $224c  10 f7
+    lda #$60                            ; $224e  a9 60
+    sta $4c0c                           ; $2250  8d 0c 4c
+!if TARGET = TARGET_STOCK {
+    jsr stelle_in_piu
+} else {
+    sta $4c3c                           ; $2253  8d 3c 4c
+}
+    lda vic_sprite_expand_x             ; $2256  ad 1d d0
+    and #$7f                            ; $2259  29 7f
+    sta vic_sprite_expand_x             ; $225b  8d 1d d0
+    lda vic_sprite_expand_y             ; $225e  ad 17 d0
+    and #$7f                            ; $2261  29 7f
+    sta vic_sprite_expand_y             ; $2263  8d 17 d0
+    lda vic_sprite_multicolor           ; $2266  ad 1c d0
+    ora #$80                            ; $2269  09 80
+    sta vic_sprite_multicolor           ; $226b  8d 1c d0
+    lda vic_sprite_priority             ; $226e  ad 1b d0
+    ora #$80                            ; $2271  09 80
+    sta vic_sprite_priority             ; $2273  8d 1b d0
+    lda #$01                            ; $2276  a9 01
+    sta vic_sprite_mc1                  ; $2278  8d 25 d0
+    lda #$0c                            ; $227b  a9 0c
+    sta vic_sprite7_color               ; $227d  8d 2e d0
+    rts                                 ; $2280  60
+star_top
+!if TARGET = TARGET_REU {
+    jsr rombo_top
+star_conti
+} else {
+    jsr raster_prepare_dispatch         ; $2281  20 1b 0b
+}
+    lda vic_sprite_x_msb                ; $2284  ad 10 d0
+    asl                                 ; $2287  0a
+ombra_d010
+    sta star_scroll_x_bits              ; $2288  8d 02 7f
+    lda star_phase_2px                  ; $228b  ad 03 7f
+    clc                                 ; $228e  18
+    adc #$01                            ; $228f  69 01
+    bcc star_phase_ok0                  ; $2291  90 02
+    adc #$5f                            ; $2293  69 5f
+star_phase_ok0
+    sta star_phase_2px                  ; $2295  8d 03 7f
+    lda star_phase_4px                  ; $2298  ad 04 7f
+    adc #$02                            ; $229b  69 02
+    bcc star_phase_ok1                  ; $229d  90 02
+    adc #$5f                            ; $229f  69 5f
+star_phase_ok1
+    sta star_phase_4px                  ; $22a1  8d 04 7f
+    lda star_phase_6px                  ; $22a4  ad 05 7f
+    adc #$03                            ; $22a7  69 03
+    bcc star_phase_ok2                  ; $22a9  90 02
+    adc #$5f                            ; $22ab  69 5f
+star_phase_ok2
+    sta star_phase_6px                  ; $22ad  8d 05 7f
+    lda star_phase_8px                  ; $22b0  ad 06 7f
+    adc #$04                            ; $22b3  69 04
+    bcc star_phase_ok3                  ; $22b5  90 02
+    adc #$5f                            ; $22b7  69 5f
+star_phase_ok3
+    sta star_phase_8px                  ; $22b9  8d 06 7f
+    lda scroll_fascia_active            ; $22bc  ad 58 0c
+    beq star_idle                       ; $22bf  f0 1b
+    ldx scroll_y_top                    ; $22c1  ae 5a 0c
+    jsr starselection                   ; $22c4  20 c3 66
+    sta star_upper_event_limit          ; $22c7  8d 00 7f
+    lda L_8e07,x                        ; $22ca  bd 07 8e
+    sta star_post_index                 ; $22cd  8d 07 7f
+    lda raster_first_line               ; $22d0  ad 00 0e
+    sta star_raster_boundary            ; $22d3  8d 01 7f
+    jsr L_1900                          ; $22d6  20 00 19
+    jmp star_first                      ; $22d9  4c e9 22
+star_idle
+    lda #$08                            ; $22dc  a9 08  (mai eseguito)
+    sta star_upper_event_limit          ; $22de  8d 00 7f  (mai eseguito)
+    sta star_post_index                 ; $22e1  8d 07 7f  (mai eseguito)
+    lda #$fc                            ; $22e4  a9 fc  (mai eseguito)
+    sta star_raster_boundary            ; $22e6  8d 01 7f  (mai eseguito)
+star_first
+    lda star_upper_event_limit          ; $22e9  ad 00 7f
+    and #$01                            ; $22ec  29 01
+    beq star_pattern_ready              ; $22ee  f0 0d
+    lda #$00                            ; $22f0  a9 00
+    sta star_sprite_bitmap_lower        ; $22f2  8d 00 4e
+    sta $4e30                           ; $22f5  8d 30 4e
+    lda #$60                            ; $22f8  a9 60
+    sta $4e3c                           ; $22fa  8d 3c 4e
+star_pattern_ready
+    lda #$3a                            ; $22fd  a9 3a
+    sta vic_sprite7_y                   ; $22ff  8d 0f d0
+    lda #$30                            ; $2302  a9 30
+    sta screen_a_sprite7_pointer        ; $2304  8d ff 43
+    sta screen_b_sprite7_pointer        ; $2307  8d ff 47
+    lda #$91                            ; $230a  a9 91
+    sec                                 ; $230c  38
+    sbc star_phase_2px                  ; $230d  ed 03 7f
+    bcs star_first_nowrap               ; $2310  b0 02
+    adc #$a0                            ; $2312  69 a0
+star_first_nowrap
+    adc #$0b                            ; $2314  69 0b
+    asl                                 ; $2316  0a
+stella_split_top
+    sta vic_sprite7_x                   ; $2317  8d 0e d0
+    lda star_scroll_x_bits              ; $231a  ad 02 7f
+    ror                                 ; $231d  6a
+    sta vic_sprite_x_msb                ; $231e  8d 10 d0
+L_2321
+    lda #$80                            ; $2321  a9 80
+!if TARGET = TARGET_REU {
+    jsr rombo_d015                      ; con il rombo gli sprite 0-3 sono gia' accesi
+} else {
+    jsr rombo_accende
+}
+    lda #$5f                            ; $2326  a9 5f
+    sta irq_vector_lo                   ; $2328  8d fe ff
+    lda #$19                            ; $232b  a9 19
+    sta irq_vector_hi                   ; $232d  8d ff ff
+    lda #$47                            ; $2330  a9 47
+    sta vic_raster                      ; $2332  8d 12 d0
+    rts                                 ; $2335  60
+star_after
+    ldx star_post_index                 ; $2336  ae 07 7f
+    cpx #$07                            ; $2339  e0 07
+    bcs L_235a                          ; $233b  b0 1d
+!if TARGET = TARGET_REU {
+    lda #LOGO_RIGA                      ; (logo)
+} else {
+    lda #$f6                            ; $233d  a9 f6
+}
+    sta star_raster_boundary            ; $233f  8d 01 7f
+    lda #$08                            ; $2342  a9 08
+    sta star_upper_event_limit          ; $2344  8d 00 7f
+    lda $7f19,x                         ; $2347  bd 19 7f
+    sta irq_vector_lo                   ; $234a  8d fe ff
+    lda $7f25,x                         ; $234d  bd 25 7f
+    sta irq_vector_hi                   ; $2350  8d ff ff
+    lda $7f0d,x                         ; $2353  bd 0d 7f
+    sta vic_raster                      ; $2356  8d 12 d0
+    rts                                 ; $2359  60
+L_235a
+!if TARGET = TARGET_REU {
+    jmp logo_arma
+} else {
+    jmp raster_arm_original             ; $235a  4c 00 84
+}
+    !byte $8d,$12,$d0,$60                                              ; $235d
+star_boundary
+    lda star_raster_boundary            ; $2361  ad 01 7f
+    cmp #$fc                            ; $2364  c9 fc
+    beq star_main                       ; $2366  f0 14
+!if TARGET = TARGET_REU {
+    jsr logo_confine                    ; prima riga della fascia, o quella del logo
+    !fill 10,$ea
+} else {
+    sta vic_raster                      ; $2368  8d 12 d0
+    lda #$0b                            ; $236b  a9 0b
+    sta irq_vector_lo                   ; $236d  8d fe ff
+    lda #$84                            ; $2370  a9 84
+    sta irq_vector_hi                   ; $2372  8d ff ff
+}
+star_exit
+    lda #$01                            ; $2375  a9 01
+    sta vic_irq_status                  ; $2377  8d 19 d0
+    pla                                 ; $237a  68
+    rti                                 ; $237b  40
+star_main
+    jsr raster_restore_frame_irq        ; $237c  20 51 0d  (mai eseguito)
+    jmp star_exit                       ; $237f  4c 75 23  (mai eseguito)
+star_irq3
+    pha                                 ; $2382  48
+    lda #$61                            ; $2383  a9 61
+    sec                                 ; $2385  38
+    sbc star_phase_8px                  ; $2386  ed 06 7f
+    bcs star_irq3_L238D                 ; $2389  b0 02
+    adc #$a0                            ; $238b  69 a0
+star_irq3_L238D
+    adc #$0b                            ; $238d  69 0b
+    asl                                 ; $238f  0a
+    sta vic_sprite7_x                   ; $2390  8d 0e d0
+    lda star_scroll_x_bits              ; $2393  ad 02 7f
+    ror                                 ; $2396  6a
+!if TARGET = TARGET_STOCK {
+    jsr rombo_mondo
+} else {
+    sta vic_sprite_x_msb                ; $2397  8d 10 d0
+}
+    lda star_upper_event_limit          ; $239a  ad 00 7f
+    cmp #$05                            ; $239d  c9 05
+    bcs star_irq3_L23A4                 ; $239f  b0 03
+    jmp star_boundary                   ; $23a1  4c 61 23
+star_irq3_L23A4
+    bne star_irq3_L23B5                 ; $23a4  d0 0f
+    lda #$ce                            ; $23a6  a9 ce
+    sta irq_vector_lo                   ; $23a8  8d fe ff
+    lda #$83                            ; $23ab  a9 83
+    sta vic_raster                      ; $23ad  8d 12 d0
+    sta vic_irq_status                  ; $23b0  8d 19 d0
+    pla                                 ; $23b3  68
+    rti                                 ; $23b4  40
+star_irq3_L23B5
+    lda #$38                            ; $23b5  a9 38
+    sta irq_vector_lo                   ; $23b7  8d fe ff
+    lda #$1a                            ; $23ba  a9 1a
+    sta irq_vector_hi                   ; $23bc  8d ff ff
+    lda #$93                            ; $23bf  a9 93
+    sta vic_raster                      ; $23c1  8d 12 d0
+    sta vic_irq_status                  ; $23c4  8d 19 d0
+    pla                                 ; $23c7  68
+    rti                                 ; $23c8  40
+    !byte $00,$00,$00,$00,$00                                        ; $23c9
+star_irq10
+    pha                                 ; $23ce  48
+    lda #$8a                            ; $23cf  a9 8a
+    sta vic_sprite7_y                   ; $23d1  8d 0f d0
+    lda #$38                            ; $23d4  a9 38
+    sta screen_a_sprite7_pointer        ; $23d6  8d ff 43
+    sta screen_b_sprite7_pointer        ; $23d9  8d ff 47
+    lda #$87                            ; $23dc  a9 87
+    sec                                 ; $23de  38
+    sbc star_phase_2px                  ; $23df  ed 03 7f
+    bcs star_irq10_L23E6                ; $23e2  b0 02
+    adc #$a0                            ; $23e4  69 a0
+star_irq10_L23E6
+    adc #$0b                            ; $23e6  69 0b
+    asl                                 ; $23e8  0a
+    sta vic_sprite7_x                   ; $23e9  8d 0e d0
+    lda star_scroll_x_bits              ; $23ec  ad 02 7f
+    ror                                 ; $23ef  6a
+    sta vic_sprite_x_msb                ; $23f0  8d 10 d0
+    jmp star_boundary                   ; $23f3  4c 61 23
+    !byte $04,$5b,$5c,$5e,$5f,$19,$61,$64,$65,$00          ; $23f6
+L_2400
+    lda bob_wide_mode                   ; $2400  ad 40 b6
+    bne L_2427                          ; $2403  d0 22
+    lda bob_draw_count                  ; $2405  ad 41 b6
+    cmp #$13                            ; $2408  c9 13
+    bne L_2427                          ; $240a  d0 1b
+    lda bob_shape_script_value          ; $240c  ad 3f b6
+    and #$0f                            ; $240f  29 0f
+    cmp #$0f                            ; $2411  c9 0f
+    bne L_2427                          ; $2413  d0 12
+    lda FontShape,x                     ; $2415  bd 6d b6
+    cmp #$08                            ; $2418  c9 08
+    bne L_242c                          ; $241a  d0 10
+    lda MINE,x                          ; $241c  bd 6e 81
+    beq L_2427                          ; $241f  f0 06
+    sta $2556,x                         ; $2421  9d 56 25
+    jmp L_242c                          ; $2424  4c 2c 24
+L_2427
+    lda #$00                            ; $2427  a9 00
+    sta $2556,x                         ; $2429  9d 56 25
+L_242c
+    lda #$00                            ; $242c  a9 00
+    sta MINE,x                          ; $242e  9d 6e 81
+    jmp render_orig                     ; $2431  4c 00 18
+L_2434
+    ldx BANK                            ; $2434  ae ac 83
+    lda $2556,x                         ; $2437  bd 56 25
+    beq L_244e                          ; $243a  f0 12
+    cmp MINE,x                          ; $243c  dd 6e 81
+    bne L_244e                          ; $243f  d0 0d
+    lda bob_actual_form                 ; $2441  ad 42 b6
+    cmp #$08                            ; $2444  c9 08
+    bne L_244e                          ; $2446  d0 06
+    lda #$00                            ; $2448  a9 00
+    sta $2556,x                         ; $244a  9d 56 25
+    rts                                 ; $244d  60
+L_244e
+    lda #$00                            ; $244e  a9 00
+    sta $2556,x                         ; $2450  9d 56 25
+    ldy #$61                            ; $2453  a0 61
+    lda #$ff                            ; $2455  a9 ff
+    ldx BANK                            ; $2457  ae ac 83
+    jmp L_96b8                          ; $245a  4c b8 96
+L_245d
+    lda FontShape,x                     ; $245d  bd 6d b6
+    cmp bob_actual_form                 ; $2460  cd 42 b6
+    bne L_2466                          ; $2463  d0 01
+    rts                                 ; $2465  60
+L_2466
+    lda bob_actual_form                 ; $2466  ad 42 b6
+    cmp #$0f                            ; $2469  c9 0f
+    beq L_2479                          ; $246b  f0 0c
+    cmp #$08                            ; $246d  c9 08
+    beq L_248f                          ; $246f  f0 1e
+L_2471
+    lda #$00                            ; $2471  a9 00
+    sta $2558,x                         ; $2473  9d 58 25
+    jmp bob_load_base_charset_LB550     ; $2476  4c 50 b5
+L_2479
+    lda FontShape,x                     ; $2479  bd 6d b6
+    cmp #$08                            ; $247c  c9 08
+    bne L_2471                          ; $247e  d0 f1
+    lda #$01                            ; $2480  a9 01
+    sta $2558,x                         ; $2482  9d 58 25
+    lda #$0f                            ; $2485  a9 0f
+    sta FontShape,x                     ; $2487  9d 6d b6
+    lda #$c4                            ; $248a  a9 c4
+    jmp L_24a7                          ; $248c  4c a7 24
+L_248f
+    lda FontShape,x                     ; $248f  bd 6d b6
+    cmp #$0f                            ; $2492  c9 0f
+    bne L_2471                          ; $2494  d0 db
+    lda $2558,x                         ; $2496  bd 58 25
+    beq L_2471                          ; $2499  f0 d6
+    lda #$00                            ; $249b  a9 00
+    sta $2558,x                         ; $249d  9d 58 25
+    lda #$08                            ; $24a0  a9 08
+    sta FontShape,x                     ; $24a2  9d 6d b6
+    lda #$38                            ; $24a5  a9 38
+L_24a7
+    sta L_24ee+2                        ; $24a7  8d f0 24
+    sta L_24f4+2                        ; $24aa  8d f6 24
+    sta L_24fa+2                        ; $24ad  8d fc 24
+    sta L_2500+2                        ; $24b0  8d 02 25
+    clc                                 ; $24b3  18
+    adc #$01                            ; $24b4  69 01
+    sta L_2506+2                        ; $24b6  8d 08 25
+    sta L_250c+2                        ; $24b9  8d 0e 25
+    sta L_2512+2                        ; $24bc  8d 14 25
+    sta L_2518+2                        ; $24bf  8d 1a 25
+    clc                                 ; $24c2  18
+    adc #$01                            ; $24c3  69 01
+    sta L_2523+2                        ; $24c5  8d 25 25
+    lda work_charset_page               ; $24c8  ad 6f b6
+    sta L_24f1+2                        ; $24cb  8d f3 24
+    sta L_24f7+2                        ; $24ce  8d f9 24
+    sta L_24fd+2                        ; $24d1  8d ff 24
+    sta L_2503+2                        ; $24d4  8d 05 25
+    clc                                 ; $24d7  18
+    adc #$01                            ; $24d8  69 01
+    sta L_2509+2                        ; $24da  8d 0b 25
+    sta L_250f+2                        ; $24dd  8d 11 25
+    sta L_2515+2                        ; $24e0  8d 17 25
+    sta L_251b+2                        ; $24e3  8d 1d 25
+    clc                                 ; $24e6  18
+    adc #$01                            ; $24e7  69 01
+    sta L_2526+2                        ; $24e9  8d 28 25
+    ldx #$3f                            ; $24ec  a2 3f
+L_24ee
+    lda $3800,x                         ; $24ee  bd 00 38
+L_24f1
+    sta charset_a,x                     ; $24f1  9d 00 50
+L_24f4
+    lda $3840,x                         ; $24f4  bd 40 38
+L_24f7
+    sta $5040,x                         ; $24f7  9d 40 50
+L_24fa
+    lda $3880,x                         ; $24fa  bd 80 38
+L_24fd
+    sta $5080,x                         ; $24fd  9d 80 50
+L_2500
+    lda $38c0,x                         ; $2500  bd c0 38
+L_2503
+    sta $50c0,x                         ; $2503  9d c0 50
+L_2506
+    lda $3900,x                         ; $2506  bd 00 39
+L_2509
+    sta $5100,x                         ; $2509  9d 00 51
+L_250c
+    lda $3940,x                         ; $250c  bd 40 39
+L_250f
+    sta $5140,x                         ; $250f  9d 40 51
+L_2512
+    lda $3980,x                         ; $2512  bd 80 39
+L_2515
+    sta $5180,x                         ; $2515  9d 80 51
+L_2518
+    lda $39c0,x                         ; $2518  bd c0 39
+L_251b
+    sta $51c0,x                         ; $251b  9d c0 51
+    dex                                 ; $251e  ca
+    bpl L_24ee                          ; $251f  10 cd
+    ldx #$37                            ; $2521  a2 37
+L_2523
+    lda $3a00,x                         ; $2523  bd 00 3a
+L_2526
+    sta $5200,x                         ; $2526  9d 00 52
+    dex                                 ; $2529  ca
+    bpl L_2523                          ; $252a  10 f7
+    ldx #$00                            ; $252c  a2 00
+    rts                                 ; $252e  60
+L_252f
+    jmp newfill                         ; $252f  4c 5b 62
+    !byte $fe,$14,$58,$a2,$7f,$9d,$00,$d8,$9d,$80,$d8,$9d,$00,$d9,$9d,$80 ; $2532
+    !byte $d9,$9d,$00,$da,$9d,$80,$da,$9d,$00,$db,$9d,$80,$db,$ca,$10,$e5 ; $2542
+    !byte $a2,$00,$78,$60,$00,$00,$00,$00                      ; $2552

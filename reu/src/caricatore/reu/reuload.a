@@ -1,0 +1,120 @@
+!cpu 6510
+; Caricatore dalla REU al posto di Krill: stesso indirizzo ($0200), stessa chiamata.
+; ingresso: X/Y = nome del file (PETSCII, terminato da 0): "D0".."D10", "A00".."Q13"
+; uscita:   carry libero = caricato, carry alzato = nome sconosciuto
+; Copia a blocchi di 4 byte con il DMA della REU: la CPU si ferma al massimo 4 cicli di fila (con 8 la fascia ogni tanto perdeva la riga),
+; quindi gli interrupt (anche quelli stabilizzati della fascia) non vengono ritardati in modo apprezzabile.
+
+NAME    = $c0; pagina zero di Krill ($c0-$c4)
+REU_CMD = $df01
+REU_C64 = $df02
+REU_REU = $df04
+REU_LEN = $df07
+REU_CTL = $df0a
+FETCH   = $91; esegui subito, REU -> C64
+CHUNK   = 4
+
+* = $0200
+loadraw
+        stx NAME
+        sty NAME+1
+        lda $01
+        sta save01
+        ora #$05; I/O visibile
+        sta $01
+        ldy #0
+        lda (NAME),y
+        ldx #6
+.find  cmp letters,x
+        beq .found
+        dex
+        bpl .find
+        lda save01
+        sta $01
+        sec
+        rts
+.found inc ent+7                        ; da qui i registri della REU sono suoi
+        iny
+        lda (NAME),y
+        and #$0f
+        sta num
+        iny
+        lda (NAME),y
+        beq .one
+        and #$0f
+        pha
+        lda num
+        asl
+        asl
+        adc num
+        asl
+        sta num
+        pla
+        adc num
+        sta num
+.one   lda num
+        clc
+        adc bases,x; indice del file
+        ldy #0; voce di directory: REU $000000 + indice*8
+        sty REU_REU+1
+        sty REU_REU+2
+        sty REU_CTL
+        asl
+        rol REU_REU+1
+        asl
+        rol REU_REU+1
+        asl
+        rol REU_REU+1
+        sta REU_REU
+        lda #<ent
+        sta REU_C64
+        lda #>ent
+        sta REU_C64+1
+        lda #8
+        sta REU_LEN
+        sty REU_LEN+1
+        lda #FETCH
+        sta REU_CMD
+        ldx #4; REU <- ent[0..2], C64 <- ent[3..4]
+.cp    lda ent,x
+        sta REU_C64-3,x; ent: reu lo/mid/hi -> $df04-06 ; dst lo/hi -> $df02-03
+        dex
+        cpx #2
+        bne .cp
+.r3    lda ent,x
+        sta REU_REU,x
+        dex
+        bpl .r3
+.loop  lda ent+6; byte rimasti
+        bne .big
+        lda ent+5
+        beq .done
+        cmp #CHUNK+1
+        bcc .last
+.big   lda #CHUNK
+.last  sta REU_LEN
+        sty REU_LEN+1
+        tax
+        lda #FETCH
+        sta REU_CMD; la CPU riparte dopo al massimo 4 cicli
+        txa
+        eor #$ff
+        sec
+        adc ent+5; ent+5 -= blocco
+        sta ent+5
+        bcs .loop
+        dec ent+6
+        jmp .loop
+.done  dec ent+7
+        lda save01
+        sta $01
+        clc
+        rts
+
+letters !byte $44,$41,$42,$45,$4e,$50,$51; D A B E N P Q
+bases   !byte 0,11,28,53,72,112,128
+save01 !byte 0
+num    !byte 0
+ent    !fill 8; reu lo/mid/hi, dst lo/hi, len lo/hi, in corso (nella directory vale 1)
+    !if ent+7 != $02e5 { !error "CARICA_CORSO e' a ", ent+7 }
+    !if * > $02e6 { !error "caricatore REU troppo grande" }

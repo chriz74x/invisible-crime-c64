@@ -1,0 +1,236 @@
+; Interrupt del caricamento lento (KERNAL, file kinst): righe che compaiono come nella REU, percentuale e barra.
+; La "decompressione" verde la fa caricamento_d64.a durante gli ultimi file di Krill.
+; Sta sotto $1000: kinst si carica a $1000-$2e01, e Krill dopo copre tutto (prima pero' ic_fine spegne questo interrupt).
+!source "build/caricamento_d64.inc"
+IC_RIGHE  = 3                          ; righe 3-19, colonne 3-36: nascoste all'inizio, tornano una alla volta
+IC_NRIGHE = 17               ; la riga 20 (il fondo della finestra) resta sempre
+ic_copia  = $0d40                      ; 18*34 = 612 byte, fino a $0fa3 (sopra i dati gia scompattati)
+ic_prepara                             ; $01 = $34 non serve: lo schermo a $d000 lo legge e scrive solo con l'I/O spento
+    lda $dd0e                          ; orologio: il timer A della CIA2 scatta a ogni frame PAL, il B conta gli scatti.
+    sta ic_cra                         ; (gli interrupt durante il caricamento del KERNAL arrivano di rado: non misurano il tempo)
+    lda $dd0f
+    sta ic_crb
+    lda #<19656
+    sta $dd04
+    lda #>19656
+    sta $dd05
+    lda #$ff
+    sta $dd06
+    sta $dd07
+    lda #$11
+    sta $dd0e
+    lda #$51
+    sta $dd0f
+    lda #0                             ; niente messaggi del KERNAL ("SEARCHING FOR KINST", "LOADING"): se il programma
+    sta $9d                            ; parte in modo diretto (RetroDebugger) li stampa, e la loro RAM colore faceva celle piene
+    lda #6
+    sta $d020
+    lda #1
+    sta $d021
+    lda #2                             ; la freccia rossa
+    sta $d800+40+2
+    lda #8                             ; il cursore arancio, riga 3
+    sta $d800+3*40+3
+    sei
+    lda #$34
+    sta $01
+    ldx #0
+--  jsr ic_riga
+    ldy #33
+-   lda ($fd),y
+    sta ($fb),y
+    lda #0
+    sta ($fd),y
+    dey
+    bpl -
+    inx
+    cpx #IC_NRIGHE
+    bne --
+    lda #$37
+    sta $01
+    rts
+; ($fd) = schermo, colonna 3 della riga IC_RIGHE+X; ($fb) = la sua copia
+ic_riga
+    lda ic_slo,x
+    sta $fd
+    lda ic_shi,x
+    sta $fe
+    lda ic_clo,x
+    sta $fb
+    lda ic_chi,x
+    sta $fc
+    rts
+ic_irq
+    inc ic_f
+    bne +
+    inc ic_f+1
++   lda $fb                            ; $fb-$fe li usa anche ic per scompattare: qui si salvano
+    pha
+    lda $fc
+    pha
+    lda $fd
+    pha
+    lda $fe
+    pha
+    jsr ic_testo
+    lda ic_f
+    and #7
+    bne +
+    lda ic_pronta
+    beq +
+    jsr ic_carica
++   pla
+    sta $fe
+    pla
+    sta $fd
+    pla
+    sta $fc
+    pla
+    sta $fb
+    jmp L_0972                         ; il resto dell'interrupt del KERNAL
+; righe che tornano: tempi e righe della REU, piu' le righe 17-19 (percentuale e barra)
+ic_testo                               ; una riga per interrupt, appena e' passato il suo frame
+    ldx ic_n
+    cpx #ic_quante
+    bcs .no
+    lda $dd07
+    cmp #$ff
+    bne .si                            ; piu' di 255 frame: subito
+    lda $dd06
+    eor #$ff
+    cmp ic_quando,x
+    bcs .si
+.no rts
+.si inc ic_n
+    stx ic_i
+    lda ic_curdopo,x
+    beq +
+    jsr ic_cursore
++   ldx ic_i
+    lda ic_cosa,x
+    sta ic_i2
+    sei
+    lda #$34
+    sta $01
+--  ldx ic_i2
+    jsr ic_riga
+    ldy #33
+-   lda ($fb),y
+    sta ($fd),y
+    dey
+    bpl -
+    ldx ic_i
+    lda ic_fino,x
+    inc ic_i2
+    cmp ic_i2
+    bcs --
+    lda #$37
+    sta $01
+    ldx ic_i
+    cpx #ic_quante-1
+    bne +
+    inc ic_pronta                      ; da qui si aggiornano percentuale e barra
+    lda #6                             ; il cursore va dopo il %
+    sta $d800+16*40+3
+    lda #8
+    sta $d800+17*40+15
++   rts
+; il cursore e' una cella vuota arancio nella colonna 3. A = riga nuova (riga dello schermo)
+ic_cursore
+    pha
+    ldx ic_cur
+    lda #6
+    jsr ic_cella
+    pla
+    sta ic_cur
+    tax
+    lda #8
+ic_cella
+    pha
+    lda ic_dlo-IC_RIGHE,x
+    sta $fd
+    lda ic_dhi-IC_RIGHE,x
+    sta $fe
+    pla
+    ldy #3
+    sta ($fd),y
+    rts
+; percentuale del file kinst: $ae/$af e' dove sta scrivendo il KERNAL, da $1000 a $2e01. q = (indirizzo - $1000) / 32
+ic_carica
+    lda $af
+    sec
+    sbc #$10
+    bcc .zero
+    cmp #$1e
+    bcs .tutto
+    asl
+    asl
+    asl
+    sta ic_q
+    lda $ae
+    lsr
+    lsr
+    lsr
+    lsr
+    lsr
+    ora ic_q
+    jmp +
+.zero lda #0
+    beq +
+.tutto lda #240
++   lsr                                ; percentuale = q*5/16: 75 alla fine di kinst, il resto (75-100) con Krill
+    lsr
+    sta ic_01
+    lsr
+    lsr
+    clc
+    adc ic_01
+    pha
++   lda $01
+    sta ic_01
+    lda #$34
+    sta $01
+    pla
+    jsr c_disegna
+    lda ic_01
+    sta $01
+    rts
+c_disegna = $d403
+ic_fine                                ; i timer della CIA2 tornano come prima
+    lda #0
+    sta $dd0e
+    sta $dd0f
+    lda #$ff
+    sta $dd04
+    sta $dd05
+    sta $dd06
+    sta $dd07
+    lda ic_cra
+    and #$ee                           ; senza "parti" e "carica"
+    sta $dd0e
+    lda ic_crb
+    and #$ee
+    sta $dd0f
+    jmp $2d70
+ic_f        !byte 0,0
+ic_i        !byte 0
+ic_i2       !byte 0
+ic_q        !byte 0
+ic_01       !byte 0
+ic_cur      !byte 3
+ic_pronta   !byte 0
+ic_n        !byte 0
+ic_cra      !byte 0
+ic_crb      !byte 0
+ic_quante = 9
+ic_quando   !byte 40,42,70,75,80,84,88,90,100          ; frame PAL dall'apparire della finestra (come la REU)
+ic_cosa     !byte 0,1,3,5,7,9,11,12,14                 ; righe da rimettere, contate da IC_RIGHE...
+ic_fino     !byte 0,1,3,5,7,9,11,12,16                 ; ...fino a questa
+ic_curdopo  !byte 5,0,0,0,0,0,0,16,0                   ; il cursore va a questa riga dello schermo, prima
+ic_slo !for .i,0,IC_NRIGHE-1 { !byte <($d000+(IC_RIGHE+.i)*40+3) }
+ic_shi !for .i,0,IC_NRIGHE-1 { !byte >($d000+(IC_RIGHE+.i)*40+3) }
+ic_clo !for .i,0,IC_NRIGHE-1 { !byte <(ic_copia+.i*34) }
+ic_chi !for .i,0,IC_NRIGHE-1 { !byte >(ic_copia+.i*34) }
+ic_dlo !for .i,IC_RIGHE,IC_RIGHE+IC_NRIGHE-1 { !byte <($d800+.i*40) }
+ic_dhi !for .i,IC_RIGHE,IC_RIGHE+IC_NRIGHE-1 { !byte >($d800+.i*40) }
+!if * > ic_copia { !error "ic_d64: il codice arriva a ", * }

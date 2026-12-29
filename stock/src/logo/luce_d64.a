@@ -1,0 +1,246 @@
+; ============================================================================================
+; LUCE A RASTER SUL LOGO (all'avvio, a fascia alta e ferma): il logo e' nero, tre passate di una
+; barra di colore (giu', su, giu'). Ghost byte $55, sprite dietro lo sfondo: retino.
+; Fila 1: righe 253-273, blocchi nel banco 1. Fila 2: righe 274-288, blocchi nel banco 3 sotto l'I/O.
+; ============================================================================================
+LU_D0 = $d180
+LU_D1 = $d1c0
+LU_D2 = $d240
+LU_D3 = $d280
+LU_D4 = $d2c0
+LU_D5 = $d400
+LU_D6 = $ddc0
+LU_SCHERMO3 = $e400                     ; solo i puntatori $e7f8-$e7fe
+!macro lu_colori_x {
+!for .i,0,6 { stx $d027+.i }
+}
+!macro lu_quote .v {
+        lda #.v
+!for .i,0,6 { sta $d001+.i*2 }
+}
+
+* = $f3ca
+luce                                    ; riga 252, al posto di zm_top
+        jsr avvio_conta
+        lda logo_acceso
+        bne +
+        rts
++       lda lu_pronta
+        cmp #3
+        bcs +
+        inc lu_pronta
+        jmp lu_copia                    ; i primi 3 quadri copiano la fila 2, un terzo per volta
++       jmp lu_vai                      ; lu_t e la tabella del frame le ha preparate lu_dopo, a fine frame
+lu_banco
+        ldx lu_dd3                      ; riga 273, presto: da qui gli sprite si leggono nel banco 3
+-       lda $d012
+        cmp #<273
+        bcc -
+        stx $dd00
+        lda #$90
+        sta $d018
+        lda #<289
+        jmp lu_fila
+!if * > $f400 { !error "luce: ", * }
+
+* = $c384
+lu_entra
+        lda #$7f                        ; sprite dietro lo sfondo: il ghost byte fa il retino
+        sta $d01b
+        lda $dd00
+        sta lu_dd
+        and #$fc
+        sta lu_dd3
+        lda $d018
+        sta lu_18
+        lda $ffff
+        sta lu_ff
+        lda #$55
+        sta $7fff
+        sta $ffff                       ; banco 3 (seconda fila): il ghost byte e' qui
+        ldy #0
+        jmp lu_riga
+!if * > $c3b4 { !error "lu_entra: ", * }
+
+* = $bb2a
+; Tabella del frame: per ogni cambio della barra la riga di raster (byte basso) e il colore. Quelli prima della riga 258
+; (le prime righe del logo sono quasi vuote) si riassumono nel colore iniziale. In questa zona, con 7 sprite, la CPU ha
+; ~40 cicli per riga: un cambio costa ~45 cicli, e i cambi sono a 2 righe l'uno dall'altro.
+; Il cambio di banco a riga 273 va tra i cicli ~10 e ~50: prima di lui solo i cambi fino a riga 270.
+lu_tabella                              ; a fine frame, per il frame dopo: li' la CPU e' libera
+        ldx #0                          ; X = quanti cambi in tabella
+        stx lu_c0
+        ldy #0
+lr1     lda lu_dy,y
+        clc
+        adc lu_t                        ; riga del logo, con segno
+        bmi lr2                         ; gia' passato (qui C = 0)
+        cmp #5
+        bcs lr3
+lr2     lda lu_col,y                    ; prima della riga 258: vale da subito
+        sta lu_c0
+        bcc lr4
+lr3     cmp #36
+        bcs lr5                         ; oltre il logo: basta
+        adc #253                        ; C = 0: byte basso della riga di raster
+        sta lu_sl,x
+        lda lu_col,y
+        sta lu_sc,x
+        inx
+lr4     iny
+        cpy #10
+        bne lr1
+lr5     stx lu_n
+        rts
+lu_riga
+        ldx lu_c0
+        jsr lu_scrivi
+        +lu_quote 17                    ; seconda fila: quota 273
+        ldy #0
+-       bit $d011                       ; da riga 256 i confronti col byte basso funzionano
+        bpl -
+        lda #<271
+        jsr lu_fila                     ; i cambi fino a riga 270
+        jsr lu_banco                    ; cambio di banco, poi i cambi fino a riga 288
+        jmp lu_esce
+!if * > $bb90 { !error "lu_riga: ", * }
+* = $80be
+lu_fila                                 ; A = byte basso della riga a cui fermarsi, Y = prossimo cambio
+        sta lu_fin
+lf1     cpy lu_n
+        bcs lfx
+        lda lu_sl,y
+        cmp lu_fin
+        bcs lfx
+        ldx lu_sc,y
+-       cmp $d012                       ; aspetta la riga (se e' gia' passata, subito)
+        beq +
+        bcs -
++       +lu_colori_x
+        iny
+        bne lf1
+lfx     rts
+!if * > $80fb { !error "lu_fila: ", * }
+* = $cfac
+lu_esce
+-       lda $d012                       ; fino a riga 289
+        sec
+        sbc #253
+        cmp #36
+        bcc -
+        ldx #0
+        jsr lu_scrivi
+        +lu_quote 255
+        lda #$80
+        sta $d01b
+        lda lu_dd
+        sta $dd00
+        jmp lu_esce2
+lu_pos                                  ; passate di 57 quadri, una riga a quadro: giu', su (la terza, giu', non si fa piu')
+        lda lu_f
+        cmp #114
+        bcc +
+        sbc #114
+        bcs ++
++       cmp #57
+        bcc ++
+        eor #$ff
+        adc #114                        ; 114 - A
+++      sec
+        sbc #20                         ; riga della barra: -20 tutta sopra, 36 tutta sotto
+        sta lu_t
+        jmp lu_tabella
+!if * > $cffd { !error "lu_esce: ", * }
+
+; le copie della fila 2: stanno in pezzi liberi sparsi, si portano sotto l'I/O al primo quadro e si azzerano alla fine
+* = $bb90
+lu_copia
+        lda $01
+        pha
+        lda #$34
+        sta $01
+        ldx lu_pronta
+        lda lu_cstop-1,x
+        sta lu_stop
+        ldy lu_cy-1,x
+-
+!for .i,0,6 {
+!if .i=0 { lda LU_S0,y : sta LU_D0,y }
+!if .i=1 { lda LU_S1,y : sta LU_D1,y }
+!if .i=2 { lda LU_S2,y : sta LU_D2,y }
+!if .i=3 { lda LU_S3,y : sta LU_D3,y }
+!if .i=4 { lda LU_S4,y : sta LU_D4,y }
+!if .i=5 { lda LU_S5,y : sta LU_D5,y }
+!if .i=6 { lda LU_S6,y : sta LU_D6,y }
+}
+        dey
+        cpy lu_stop
+        bne -
+        pla
+        sta $01
+        jmp lu_punta
+lu_cy    !byte 14,29,44
+lu_cstop !byte $ff,14,29
+lu_stop  !byte 0
+!if * > $bbe2 { !error "lu_copia: ", * }
+* = $13bc
+lu_punta
+        ldx #6
+-       lda lu_punte,x
+        sta LU_SCHERMO3+$3f8,x
+        dex
+        bpl -
+lu_dopo                                 ; fine del frame (e il primo, quello della copia): posizione e tabella del frame dopo
+        inc lu_f
+        jsr lu_pos
+        lda #$40                        ; X alta del rombo: subito, non quando arriva il "sta $d010" del frame (puo' essere dopo riga 83)
+        sta $d010
+        jmp rombo_se                    ; riga ~290: il logo e' finito, si prepara subito il rombo (prima era a riga 30-90)
+lu_punte !byte (LU_D0&$3fff)/64, (LU_D1&$3fff)/64, (LU_D2&$3fff)/64, (LU_D3&$3fff)/64, (LU_D4&$3fff)/64, (LU_D5&$3fff)/64, (LU_D6&$3fff)/64
+!if * > $1403 { !error "lu_punta: ", * }
+; fine del logo: si rimette a zero quello che si e' usato, poi il demo torna quello col solo rombo
+* = $8b0e
+lu_fine                                 ; fine del logo: niente da azzerare (il demo non usa ne' il banco 3 ne' $d180-$ddff)
+        lda #255                        ; la quota torna quella di prima
+        sta logo_attesa1+1
+        jmp logo_stacca
+lu_vai                                  ; dopo due passate il logo e' nero: niente piu' luce, l'interrupt torna com'era
+        lda lu_f
+        cmp #115                        ; (tre passate: 172)
+        bcs +
+        jmp lu_entra
++       rts
+!if * > $8b46 { !error "lu_fine: ", * }
+* = $fcda
+lu_dy       !byte 0,2,4,6,8,12,14,16,18,20
+lu_col      !byte 6,11,4,14,3,14,4,11,6,0
+lu_t        !byte 0
+lu_c0       !byte 0
+lu_fin      !byte 0
+lu_f        !byte 0
+lu_pronta   !byte 0
+lu_dd       !byte 0
+lu_dd3      !byte 0
+lu_18       !byte 0
+lu_ff       !byte 0
+lu_esce2
+        lda lu_18
+        sta $d018
+        lda lu_ff
+        sta $ffff
+        lda #0                          ; il ghost byte del banco 1 serve anche alla fascia (riga blu): torna a 0
+        sta $7fff
+        jmp lu_dopo
+!if * > $fd10 { !error "lu dati: ", * }
+* = $13e3
+lu_scrivi
+        +lu_colori_x
+        rts
+lu_sl   !fill 10,0                      ; riga di ogni cambio, in questo frame
+!if * > $1403 { !error "lu_scrivi: ", * }
+* = $28e1                               ; coda libera del pezzo di LU_S2 ($28eb e' codice del demo)
+lu_sc   !fill 10,0                      ; colore di ogni cambio
+!if * > $28eb { !error "lu_sc: ", * }
+* = $e9a6                               ; coda libera del pezzo di LU_S5 ($e9af e' codice del demo)
+lu_n    !byte 0
+!if * > $e9af { !error "lu_n: ", * }

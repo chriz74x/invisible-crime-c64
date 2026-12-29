@@ -1,0 +1,207 @@
+; Versione REU: il testo sta in REU (TESTO_REU) e qui c'e' solo una finestra di 256 byte.
+; Il motore legge ($f2),y con y = 0..2: $f3 = pagina della finestra, $f2 = posizione & 255.
+; La finestra ha due meta' da 128 byte: quando la lettura passa in una meta', l'altra va
+; riempita con i 128 byte successivi. Lo fa il loop principale (txt_servizio, al posto del
+; "jmp yield" a $0810), cosi' nell'interrupt il motore costa come prima.
+; Nell'immagine REU dopo il testo c'e' di nuovo il suo inizio: dopo la fine si continua
+; senza tagli (vedi strumenti/costruisci.py).
+TESTO_REU = $01f000         ; posizione del testo nell'immagine REU
+
+txt_v       !word 0         ; posizione "virtuale" (non riparte mai): byte basso = $f2
+txt_pos     !word 0         ; posizione nel testo, riparte da 0 a TESTO_LUNG
+txt_n       !byte 0
+txt_vecchio !byte 0
+txt_chiesto !byte 0         ; <> 0: la meta' libera della finestra va riempita
+txt_salva   !fill 7, 0      ; registri della REU salvati
+txt_src     !word 0
+txt_i_n     !byte 0         ; le due variabili dell'interrupt (txt_avanza): il loop principale puo' essere a meta'
+txt_i_v     !byte 0         ; dei suoi conti con txt_n e txt_vecchio
+
+!align 255, 0
+txt_fin     !fill 256, 0    ; finestra
+txt_spec    !fill 3, 0      ; copia dei primi 3 byte della meta' bassa (letture che passano $ff)
+
+; Motore all'avvio (una volta, prima degli interrupt del demo): finestra = testo[0..258].
+txt_inizio
+    lda #0
+    sta txt_v
+    sta txt_v+1
+    sta txt_pos
+    sta txt_pos+1
+    sta txt_chiesto
+    sta txt_src
+    sta txt_src+1
+    sta $f2
+    lda #>txt_fin
+    sta $f3
+    lda #<txt_fin
+    ldx #>txt_fin
+    ldy #0                      ; 259 byte: lunghezza alta 1, bassa 3
+    jsr txt_dma
+    rts
+
+; Al posto di "$f2/$f3 += A" (nell'interrupt, A = byte da saltare).
+txt_avanza
+    sta txt_i_n
+    lda txt_v
+    sta txt_i_v
+    clc
+    adc txt_i_n
+    sta txt_v
+    sta $f2
+    bcc +
+    inc txt_v+1
++   eor txt_i_v
+    and #$80
+    beq +
+    inc txt_chiesto
++   lda txt_pos
+    clc
+    adc txt_i_n
+    sta txt_pos
+    bcc +
+    inc txt_pos+1
++   rts
+
+; Al posto del controllo di fine testo: alla fine riparte e conta il giro.
+txt_fine
+    lda txt_pos
+    cmp #<TESTO_LUNG
+    bne +
+    lda txt_pos+1
+    cmp #>TESTO_LUNG
+    bne +
+    lda #0
+    sta txt_pos
+    sta txt_pos+1
+    inc engine_text_wrap_count
++   rts
+
+; Nel loop principale, al posto di "jmp yield".
+txt_servizio
+    lda txt_chiesto
+    bne +
+    jmp yield
++   lda #0
+    sta txt_chiesto
+-   lda txt_v                   ; lettura coerente di v e pos (l'interrupt puo' cambiarli)
+    sta txt_vecchio
+    lda txt_pos
+    sta txt_src
+    lda txt_pos+1
+    sta txt_src+1
+    lda txt_v
+    cmp txt_vecchio
+    bne -
+    and #$7f                    ; src = pos - (v & 127) + 128
+    sta txt_n
+    lda txt_src
+    sec
+    sbc txt_n
+    sta txt_src
+    bcs +
+    dec txt_src+1
++   lda txt_src
+    clc
+    adc #128
+    sta txt_src
+    bcc +
+    inc txt_src+1
++   lda txt_vecchio
+    and #$80
+    bne +
+    lda #<(txt_fin + 128)       ; v nella meta' bassa: riempi l'alta
+    ldx #>(txt_fin + 128)
+    ldy #128
+    jsr txt_dma
+    jmp yield
++   lda #<txt_fin               ; v nella meta' alta: riempi la bassa...
+    ldx #>txt_fin
+    ldy #128
+    jsr txt_dma
+    lda #<txt_spec              ; ...e la copia dei suoi primi 3 byte dopo la finestra
+    ldx #>txt_spec
+    ldy #3
+    jsr txt_dma
+    jmp yield
+
+; DMA dalla REU (TESTO_REU + txt_src) a X:A: Y byte (Y = 0: 259 byte), a pezzi da 4
+; (la CPU resta ferma al massimo 4 cicli di fila: niente ritardi per gli interrupt).
+; Salva e rimette i registri della REU.
+txt_dma
+    sta txt_n
+    stx txt_vecchio
+    ldx #6
+-   lda $df02,x
+    sta txt_salva,x
+    dex
+    bpl -
+    lda txt_n
+    sta $df02
+    lda txt_vecchio
+    sta $df03
+    lda txt_src
+    sta $df04                   ; TESTO_REU ha il byte basso a zero
+    lda txt_src+1
+    clc
+    adc #>TESTO_REU
+    sta $df05
+    lda #0
+    adc #(TESTO_REU >> 16)
+    sta $df06
+    lda #0
+    sta $df08
+    sta $df0a
+    tya
+    bne +
+    lda #3                      ; 259 = 256 + 3
+    jsr txt_pezzi
+    lda #0                      ; poi 256
++   jsr txt_pezzi
+    lda txt_salva+4                 ; oltre 512 KB i bit alti del banco si leggono sempre a 1
+    and #7
+    sta txt_salva+4
+    ldx #6
+-   lda txt_salva,x
+    sta $df02,x
+    dex
+    bpl -
+    rts
+
+; A byte (0 = 256) a pezzi da 4, dagli indirizzi gia' impostati (avanzano da soli).
+txt_pezzi
+    sta txt_resto
+    lda #0
+    sta txt_resto+1
+    lda txt_resto
+    bne .giro
+    inc txt_resto+1             ; 0 = 256
+.giro
+    lda txt_resto+1
+    bne .otto
+    lda txt_resto
+    beq .fine
+    cmp #4
+    bcc .poco
+.otto
+    ldx #4
+    bne .via
+.poco
+    tax
+.via
+    stx $df07
+    lda #0
+    sta $df08
+    lda #$91
+    sta $df01
+    stx txt_n
+    lda txt_resto
+    sec
+    sbc txt_n
+    sta txt_resto
+    bcs .giro
+    dec txt_resto+1
+    jmp .giro
+.fine
+    rts
+txt_resto   !word 0

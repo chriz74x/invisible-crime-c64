@@ -1,0 +1,131 @@
+; nucleo: pezzi nella zona $8000-$8fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $8400
+
+raster_arm_original
+    lda #$0b                            ; $8400  a9 0b
+    sta irq_vector_lo                   ; $8402  8d fe ff
+    lda #$84                            ; $8405  a9 84
+    sta irq_vector_hi                   ; $8407  8d ff ff
+    rts                                 ; $840a  60
+irq_raster_first
+    pha                                 ; $840b  48
+    txa                                 ; $840c  8a
+    pha                                 ; $840d  48
+    tya                                 ; $840e  98
+    pha                                 ; $840f  48
+    lda #$34                            ; $8410  a9 34
+    sta irq_vector_lo                   ; $8412  8d fe ff
+    lda #$84                            ; $8415  a9 84
+    sta irq_vector_hi                   ; $8417  8d ff ff
+    inc vic_raster                      ; $841a  ee 12 d0
+    lda #$01                            ; $841d  a9 01
+    sta vic_irq_status                  ; $841f  8d 19 d0
+    tsx                                 ; $8422  ba
+    cli                                 ; $8423  58
+    nop                                 ; $8424  ea
+    nop                                 ; $8425  ea
+    nop                                 ; $8426  ea
+    nop                                 ; $8427  ea
+    nop                                 ; $8428  ea
+    nop                                 ; $8429  ea
+    nop                                 ; $842a  ea
+    nop                                 ; $842b  ea
+    nop                                 ; $842c  ea
+    nop                                 ; $842d  ea
+    nop                                 ; $842e  ea
+    nop                                 ; $842f  ea
+    nop                                 ; $8430  ea
+    jmp L_77a6                          ; $8431  4c a6 77
+irq_raster_second
+    txs                                 ; $8434  9a
+    ldx #$08                            ; $8435  a2 08
+irq_raster_second_L8437
+    dex                                 ; $8437  ca
+    bne irq_raster_second_L8437         ; $8438  d0 fd
+    bit $00                             ; $843a  24 00
+    lda vic_raster                      ; $843c  ad 12 d0
+    cmp vic_raster                      ; $843f  cd 12 d0
+    beq irq_raster_second_L8444         ; $8442  f0 00
+irq_raster_second_L8444
+    jmp fascia_irq                      ; $8444  4c 00 86
+raster_fascia_exit
+    lda #$01                            ; $8447  a9 01
+    sta vic_irq_status                  ; $8449  8d 19 d0
+    lda #$00                            ; $844c  a9 00
+    sta irq_raster_second_L8444+1       ; $844e  8d 45 84
+    lda #$8e                            ; $8451  a9 8e
+    sta irq_raster_second_L8444+2       ; $8453  8d 46 84
+!if TARGET = TARGET_REU {
+    lda #LOGO_RIGA                      ; il logo si prepara da riga 243
+} else {
+    lda #$f6                            ; $8456  a9 f6
+}
+    sta vic_raster                      ; $8458  8d 12 d0
+    jsr star_after                      ; $845b  20 36 23
+!if TARGET = TARGET_REU {
+    jmp fascia_fine                     ; la musica, se aspettava
+} else {
+    jmp L_0926                          ; $845e  4c 26 09
+}
+
+* = $846b
+
+raster_finish_low_path
+    lda #$01                            ; $846b  a9 01
+    sta vic_irq_status                  ; $846d  8d 19 d0
+!if TARGET = TARGET_REU {
+    jsr logo_frame
+} else {
+    jsr raster_restore_frame_irq        ; $8470  20 51 0d
+}
+    jmp L_0926                          ; $8473  4c 26 09
+    !byte $04,$59,$5a,$19,$5d,$60,$19,$62,$63,$00          ; $8476
+
+* = $8e02
+
+!if TARGET = TARGET_STOCK {
+irq_bottom_bar_L8E02
+    !byte >logo_attesa1
+L_8e03
+    nop
+    nop                                 ; logo_attesa1 torna a $8e05
+    jsr logo_bordo
+L_8e07 = *-1
+    lda #$06                            ; $8e08  a9 06
+    sta vic_background_color            ; $8e0a  8d 21 d0
+    jmp logo_attesa2                    ; $8e0d  i colori, poi $d021 torna nero e si finisce
+    !fill $8e1a-*,$ea
+} else {
+irq_bottom_bar_L8E02
+!if TARGET = TARGET_REU {
+    !byte >logo_riga
+} else {
+    dex                                 ; $8e02  ca
+}
+L_8e03
+    bne irq_bottom_bar_L8E02            ; $8e03  d0 fd
+!if TARGET = TARGET_STOCK {
+    jsr logo_bordo
+L_8e07 = *-1
+} else {
+    nop                                 ; $8e05  ea
+    nop                                 ; $8e06  ea
+L_8e07
+    nop                                 ; $8e07  ea
+}
+    lda #$06                            ; $8e08  a9 06
+    sta vic_background_color            ; $8e0a  8d 21 d0
+    ldx #$0a                            ; $8e0d  a2 0a
+irq_bottom_bar_L8E0F
+    dex                                 ; $8e0f  ca
+    bne irq_bottom_bar_L8E0F            ; $8e10  d0 fd
+    nop                                 ; $8e12  ea
+    nop                                 ; $8e13  ea
+    nop                                 ; $8e14  ea
+    lda #$00                            ; $8e15  a9 00
+    sta vic_background_color            ; $8e17  8d 21 d0
+
+}
+    jmp raster_finish_low_path          ; $8e1a  4c 6b 84

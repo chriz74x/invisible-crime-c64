@@ -1,0 +1,8 @@
+; $8eef-$8f86. Stock: tabelle sorgente delle righe del mondo (lette dalla copia CPU).
+; REU: le tabelle non servono (i blocchi sono in REU) e qui sta il trasferimento DMA.
+!if TARGET = TARGET_REU {
+    !source "src/mondo/copia_dma_8eef.a"
+} else {
+    !source "src/mondo/mondo_tabelle_8eef_stock.a"
+}
+!if * != $8f87 { !error "tabelle del mondo: la zona $8eef-$8f86 non torna" }

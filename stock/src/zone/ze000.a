@@ -1,0 +1,68 @@
+; zone: pezzi nella zona $e000-$efff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $e7fd
+
+    !byte $00,$00,$00,$a9,$00                                        ; $e7fd
+L_e802
+    cmp #$fe                            ; $e802  c9 fe
+    bne L_e816                          ; $e804  d0 10
+    lda #$fe                            ; $e806  a9 fe
+    sta $7915,x                         ; $e808  9d 15 79
+    iny                                 ; $e80b  c8
+    lda ($fb),y                         ; $e80c  b1 fb
+    sta $7912,x                         ; $e80e  9d 12 79
+    lda #$02                            ; $e811  a9 02
+    jmp L_873c                          ; $e813  4c 3c 87
+L_e816
+    cmp #$fc                            ; $e816  c9 fc
+    bne L_e825                          ; $e818  d0 0b
+    iny                                 ; $e81a  c8  (mai eseguito)
+    lda ($fb),y                         ; $e81b  b1 fb  (mai eseguito)
+    sta $7912,x                         ; $e81d  9d 12 79  (mai eseguito)
+    lda #$02                            ; $e820  a9 02  (mai eseguito)
+    jmp L_873c                          ; $e822  4c 3c 87  (mai eseguito)
+L_e825
+    sta $7927,x                         ; $e825  9d 27 79
+    iny                                 ; $e828  c8
+    lda ($fb),y                         ; $e829  b1 fb
+    bpl L_e83b                          ; $e82b  10 0e
+    and #$7f                            ; $e82d  29 7f
+    sta $792a,x                         ; $e82f  9d 2a 79
+    iny                                 ; $e832  c8
+    lda ($fb),y                         ; $e833  b1 fb
+    sta $792d,x                         ; $e835  9d 2d 79
+    jmp L_e843                          ; $e838  4c 43 e8
+L_e83b
+    sta $792a,x                         ; $e83b  9d 2a 79
+    lda #$00                            ; $e83e  a9 00
+    sta $792d,x                         ; $e840  9d 2d 79
+L_e843
+    iny                                 ; $e843  c8
+    lda ($fb),y                         ; $e844  b1 fb
+    sta $7912,x                         ; $e846  9d 12 79
+    iny                                 ; $e849  c8
+    tya                                 ; $e84a  98
+    jsr L_873c                          ; $e84b  20 3c 87
+    ldy $792a,x                         ; $e84e  bc 2a 79
+    lda $1749,y                         ; $e851  b9 49 17
+    sta $791e,x                         ; $e854  9d 1e 79
+    lda $1761,y                         ; $e857  b9 61 17
+    sta mrowhi,x                        ; $e85a  9d 21 79
+    lda $1779,y                         ; $e85d  b9 79 17
+    sta $7924,x                         ; $e860  9d 24 79
+    lda $1791,y                         ; $e863  b9 91 17
+    sta $7939,x                         ; $e866  9d 39 79
+    lda $17a9,y                         ; $e869  b9 a9 17
+    sta $793c,x                         ; $e86c  9d 3c 79
+    lda $3f70,y                         ; $e86f  b9 70 3f
+    sta $793f,x                         ; $e872  9d 3f 79
+    lda $62da,y                         ; $e875  b9 da 62
+    sta $7945,x                         ; $e878  9d 45 79
+    lda #$00                            ; $e87b  a9 00
+    sta $7930,x                         ; $e87d  9d 30 79
+    sta $7942,x                         ; $e880  9d 42 79
+    sta $7948,x                         ; $e883  9d 48 79
+    sta $794b,x                         ; $e886  9d 4b 79
+    lda #$ff                            ; $e889  a9 ff
+    sta $7915,x                         ; $e88b  9d 15 79

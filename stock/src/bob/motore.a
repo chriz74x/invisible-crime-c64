@@ -1,0 +1,516 @@
+!zone bob_motore
+; ============================================================================================
+; MOTORE DEI BOB: sceglie il renderer, prepara i buffer e decide quando pubblicare.
+;
+;   bob_render   chiamato dal ciclo principale ($089d) quando cambia il frame
+;                esce con "jmp main_pronta"    -> l'immagine va in pubblicazione al prossimo frame
+;                    o   "jmp main_wait_loop"  -> niente da pubblicare adesso
+;
+; Due renderer:
+;   cammina.a    19 bob larghi 32 punti (palla, volto): si spostano le colonne gia' pronte
+;   speculare.a  35 bob larghi 16 (due file speculari) e 19 banane (solo la prima fila)
+; La forma in scena usa un set di caratteri solo; nell'altro stadio.a tiene pronta la prossima ("ombra").
+; $d018 si scrive in ScreenCharsetValues prima di pubblicare: il resto del demo lo rilegge a ogni frame.
+;
+; Quello che il resto del demo si aspetta dal renderer:
+;   schermo $4000/$4400 e caratteri $5000/$5800 (quale: ScreenCharsetValues), buffer_ready_index,
+;   ReadyColor/ReadyShadow ($d023/$d022), MaskReadyTop (quota della fascia campionata con i bob).
+; ============================================================================================
+
+BMODO_VUOTO = 0
+BMODO_CAMMINA = 1
+BMODO_35 = 2
+BMODO_BANANE = 3
+
+VUOTO_ATTESA = 5         ; frame a vuoto prima di togliere davvero i bob
+COLONNE_CAMMINA = 1      ; pezzi d'ombra per immagine, oltre ai tempi morti
+COLONNE_SPEC = 1
+COLONNE_FRETTA = 5       ; quando la regia ha gia' chiesto il cambio
+
+* = $aee9
+bob_render
+        lda bob_attesa
+        beq .nuova
+.aspetta
+        lda tick_current                ; immagine gia' pronta: aspetta il suo momento
+        sec
+        sbc bob_ultimo
+        cmp bob_ritmo
+        bcs .esce
+        jsr ombra_passo                 ; intanto si prepara la prossima forma
+        bne .aspetta
+        jmp main_wait_loop
+.esce   lda #0
+        sta bob_attesa
+        jmp pubblica
+
+.nuova  jsr scegli                      ; A = modo richiesto, X = sagoma
+        cmp bob_modo
+        bne .diverso
+        cpx bob_sagoma
+        bne .diverso
+        lda wave_snapshot_ptr_lo
+        cmp bob_onda
+        bne .diverso
+        lda wave_snapshot_ptr_hi
+        cmp bob_onda+1
+        bne .diverso
+        lda #0
+        sta bob_vuoto
+        lda bob_modo
+        beq .resta
+        jsr previsione
+.resta  jmp .uguale
+
+.diverso
+        lda bob_modo
+        bmi .pieno                      ; prima immagine del demo
+        jsr scegli
+        cmp #BMODO_VUOTO
+        bne .pieno
+        ; fra 35 e 19 bob la regia passa da 2 frame a vuoto: si aspetta di vedere cosa viene dopo
+        lda bob_vuoto
+        bne +
+        inc bob_vuoto
+        lda tick_current
+        sta bob_vuoto_da
+        jmp .uguale
++       lda tick_current
+        sec
+        sbc bob_vuoto_da
+        cmp #VUOTO_ATTESA
+        bcc .resta
+        jmp .subito
+.pieno  jsr scegli
+        cpx #2
+        bne .rotonda
+        cpx bob_sagoma                  ; da 35 a 19 banane e viceversa: stessi caratteri, si cambia subito
+        bne +
+        jmp .subito
++       jsr banana_vuole
+        beq .scambio
+        jsr .fermo
+        bcc .corri
+-       jsr ombra_passo                 ; niente da muovere: si finisce subito
+        bne -
+        beq .scambio
+.rotonda
+        lda #0                          ; il cambio e' arrivato: l'ombra segue l'onda vera
+        sta ombra_piano
+        jsr ombra_vuole
+        lda ombra_stato
+        cmp #OMBRA_PRONTA
+        bne +
+        jsr ombra_ritardo               ; pronta e al passo con l'onda
+        cmp #OMBRA_VICINA
+        bcc .scambio
+        cmp #OMBRA_AVANTI
+        bcs .scambio
++       jsr .fermo
+        bcc .corri
+-       jsr ombra_passo
+        bne -
+        beq .scambio
+.corri  lda #COLONNE_FRETTA             ; la forma vecchia si muove ancora, ma il lavoro ha la precedenza
+        sta bob_fretta
+        jmp .uguale
+
+; C=1 se in scena non si muove niente
+.fermo  lda bob_modo
+        beq .si
+        bmi .si
+        cmp #BMODO_CAMMINA
+        bne .no
+        lda bob_ferma
+        beq .no
+.si     sec
+        rts
+.no     clc
+        rts
+
+.scambio                                ; il set preparato va in scena
+        ldx ombra_codici+1
+        lda ombra_nuovo
+        pha
+        txa
+        pha
+        lda ombra_fase
+        pha
+        jsr ombra_scambia
+        lda bob_set
+        eor #1
+        sta bob_set
+        jsr scegli
+        cpx #2
+        beq +
+        pla
+        sta bob_fase_onda
+        pla
+        sta z_nuovo
+        pla
+        sta bob_dopo                    ; dove riprende l'anello, finita la prima immagine
+        lda #$80
+        sta z_scorta
+        bne .entra
++       pla
+        pla
+        pla
+        lda sag_inizio,x
+        sta z_nuovo
+.subito jsr scegli
+.entra  jsr scegli
+        sta bob_modo
+        stx bob_sagoma
+        lda #0
+        sta bob_valido
+        sta bob_valido+1
+        sta bob_vuoto
+        lda bob_modo
+        beq +
+        jsr sagoma_attiva
++       jsr nuova_onda
+.uguale lda bob_modo                    ; la palla sulle onde vere ha il suo motore: libera.a
+        cmp #BMODO_CAMMINA
+        bne +
+        lda bob_sagoma
+        ora bob_ferma
+        bne +
+        jmp lib_render
++       ldy buffer_work
+        sty buffer_ready_index
+        lda pag_schermo,y
+        sta z_pagsch
+        ldx bob_set
+        lda pag_caratteri,x
+        sta z_pagchr
+        eor #$ff
+        sec
+        adc z_masc
+        sta z_mascr
+        lda bob_valido,y
+        bne +
+        jsr volto_pulisci
++       lda bob_modo
+        beq .fatta                      ; nessun bob: basta lo schermo pulito
+        cmp #BMODO_CAMMINA
+        bne .spec
+        lda bob_ferma                       ; onda piatta: se il buffer e' gia' disegnato resta com'e'
+        beq +
+        ldy buffer_work
+        lda bob_valido,y
+        bne .fatta
++       lda bob_fase_onda
+        sta z_fase
+        clc
+        adc #PASSO
+        and #127
+        sta bob_fase_onda
+        jsr volto_prima
+        bit z_scorta
+        bpl +
+        lda bob_dopo
+        sta z_nuovo
+        jsr primo16
+        beq .rapida16
++       jsr scegli_ritmo
+.rapida16
+        lda #COLONNE_CAMMINA            ; qualche colonna si prepara comunque, anche senza tempi morti
+        jsr prepara_colonne
+        ldy buffer_work
+        lda #1
+        sta bob_valido,y
+        sta bob_disegno,y               ; (= BMODO_CAMMINA)
+        lda bob_ferma
+        bne .fatta
+        lda tick_current                ; ritmo fisso: un'immagine ogni PASSO frame
+        sec
+        sbc bob_ultimo
+        cmp bob_ritmo
+        bcs .fatta
+        lda #1
+        sta bob_attesa
+        jmp main_wait_loop
+.spec   lda wave_phase_snapshot
+        lsr
+        sta z_fase
+        jsr speculare
+        ldy bob_set                     ; i compositi delle banane passano sopra palla e volto
+        lda #$ff
+        sta set_alto,y
+        lda #COLONNE_SPEC
+        jsr prepara_colonne
+.fatta  ldy buffer_work
+        lda #1
+        sta bob_valido,y
+        lda bob_modo
+        sta bob_disegno,y
+pubblica
+        ldx buffer_work                 ; $d018 di questo schermo: il set e' quello della forma in scena
+        ldy bob_set
+        lda d18_schermo,x
+        ora d18_set,y
+        sta ScreenCharsetValues,x
+        lda tick_current
+        sta bob_ultimo
+        ldx bob_sagoma
+        lda col_chiaro,x
+        sta ReadyColor
+        lda col_ombra,x
+        sta ReadyShadow
+        lda lsamp                       ; quota della fascia presa con questi bob
+        clc
+        adc #$83
+        sta MaskReadyTop
+        jmp lib_dopo                    ; = main_pronta, e strisce in anticipo mentre si aspetta lo scambio
+
+; al massimo A pezzi della prossima forma. Se la regia l'ha gia' chiesta si va avanti piu' in fretta
+prepara_colonne
+        sta bob_tmp
+        lda bob_fretta
+        beq .calma
+        sta bob_tmp
+        lda #0
+        sta bob_fretta
+        beq +
+.calma  lda tick_current                ; immagine gia' lunga (incroci dei 35): l'ombra aspetta
+        sec
+        sbc bob_ultimo
+        cmp #255                        ; quota fissa: l'ombra lavora a ogni immagine, anche lunga (era 3)
+        bcc +
+        bit tab_attesa                  ; ...ma non quando la regia cambia forma fra meno di 128 frame
+        bpl +
+        lda ombra_piano                 ; ...o quando il cambio e' vicino
+        cmp #PIANO_FATTO
+        bne ++
++
+-       jsr ombra_passo
+        beq +
+        dec bob_tmp
+        bne -
++
+++      rts
+
+; un'immagine in ritardo sull'onda della regia? la prossima esce dopo 2 frame invece di 3
+scegli_ritmo
+        ldx #PASSO
+        lda wave_phase_snapshot
+        lsr
+        sec
+        sbc z_fase
+        and #127
+        cmp #PASSO
+        bcc +
+        cmp #100
+        bcs +
+        dex
++       stx bob_ritmo
+        rts
+
+; modo (A) e sagoma (X: 0 palla, 1 volto, 2 banana) richiesti dalla regia
+scegli  ldx #2
+        lda bob_draw_count
+        beq .zero
+        cmp #35
+        beq .t35
+        lda bob_shape_script_value
+        and #$0f
+        cmp #15
+        beq .ban
+        ldx #0
+        cmp #4
+        bne +
+        inx
++       lda #BMODO_CAMMINA
+        rts
+.t35    lda #BMODO_35
+        rts
+.ban    lda #BMODO_BANANE
+        rts
+.zero   ldx bob_sagoma                      ; nessun bob: restano i colori di prima
+        lda #BMODO_VUOTO
+        rts
+
+; mette al lavoro la sagoma X: parametri, mappe, anello dei compositi
+sagoma_attiva
+        lda sag_opachi,x
+        sta z_opachi
+        lda sag_masc,x
+        sta z_masc
+        lda sag_inizio,x
+        sta z_inizio
+        lda sag_limite,x
+        sta z_limite
+        lda #0
+        sta z_solo
+        cpx #2
+        bne +
+        lda bob_modo
+        cmp #BMODO_BANANE
+        bne .due
+        inc z_solo
+.due    jmp spec16
++       cpx mappe_di                    ; palla o volto: le mappe cambiano solo passando dall'uno all'altro
+        beq .via
+        stx mappe_di
+        ldy astra_pagine,x
+        sty piano_sin+8*7+4+4
+        sty piano_sin+9*7+4+4
+        sty piano_des+8*7+4+4
+        sty piano_des+9*7+4+4
+        jmp astra_mappe
+astra_pagine !byte >mappe,>mappe_volto
+!fill $b1c2-*,$ea
+
+; il buffer di lavoro cambia contenuto: via i bob vecchi
+prepara_buffer
+        jsr via_i_vecchi
+        ldx buffer_work
+        beq +
+        ldx #20
++       ldy #20
+        lda bob_modo
+        beq .via
+        cmp #BMODO_CAMMINA
+        beq .larghi
+        lda #0                          ; banane: i "vecchi" partono dalla riga 0, gia' vuota
+-       sta spec_vecA,x
+        inx
+        dey
+        bne -
+.via    rts
+.larghi lda #24                         ; colonne vuote: dalla riga 24 alla 0
+        sta cam_cima,x
+        lda #0
+        sta cam_fondo,x
+        inx
+        dey
+        bne .larghi
+        rts
+
+; copia A gruppi di 8 byte da (z_p) a (z_q)
+copia_glifi
+        sta z_quanti
+!for .i,0,7 {
+        lda z_p
+        clc
+        adc #.i
+        sta .c+1+.i*6
+        lda z_p+1
+        adc #0
+        sta .c+2+.i*6
+        lda z_q
+        clc
+        adc #.i
+        sta .c+4+.i*6
+        lda z_q+1
+        adc #0
+        sta .c+5+.i*6
+}
+        ldx #0
+.c
+!for .i,0,7 {
+        lda $ffff,x
+        sta $ffff,x
+}
+        dec z_quanti
+        beq .fatto
+        txa
+        clc
+        adc #8
+        tax
+        bne .c
+!for .i,0,7 {
+        inc .c+2+.i*6
+        inc .c+5+.i*6
+}
+        jmp .c
+.fatto  rts
+
+; prende l'onda della regia; bob_ferma = 1 se e' piatta
+nuova_onda
+        lda wave_snapshot_ptr_lo
+        sta bob_onda
+        sta z_onda
+        lda wave_snapshot_ptr_hi
+        sta bob_onda+1
+        sta z_onda+1
+        ldx #0
+        ldy #127
+        lda (z_onda),y
+-       dey
+        bmi +
+        cmp (z_onda),y
+        beq -
+        dex
++       inx
+        stx bob_ferma
+        rts
+
+bob_attesa      !byte 0
+bob_ultimo      !byte 0
+bob_modo        !byte $ff
+bob_sagoma      !byte 0
+bob_onda        !word 0
+bob_fase_onda   !byte 0
+bob_ferma       !byte 0
+bob_tmp         !byte 0
+bob_vuoto       !byte 0                 ; la regia chiede zero bob...
+bob_vuoto_da    !byte 0                 ; ...da questo frame
+bob_valido      !byte 0,0
+mappe_di    !byte $ff                  ; sagoma (0 o 1) delle mappe selezionate
+bob_disegno !byte 0,0                  ; modo dei bob rimasti in ogni buffer
+bob_set     !byte 0                    ; set di caratteri della forma in scena (0 = $5000, 1 = $5800)
+set_alto    !byte $ff,$ff              ; in cima a ogni set: 0 palla, 1 volto
+set_banana  !byte 0,0                  ; in fondo a ogni set c'e' la banana
+bob_fretta  !byte 0
+bob_ritmo   !byte PASSO                ; frame di questa immagine: 3, o 2 per recuperare
+bob_dopo    !byte 0
+d18_schermo !byte $00,$10
+d18_set     !byte $04,$06
+pag_schermo !byte $40,$44
+pag_caratteri !byte $50,$58
+col_chiaro  !byte $0a,$0a,$08
+col_ombra   !byte $01,$01,$07
+sag_opachi  !byte PALLA_OPACHI,VOLTO_OPACHI,BANANA_OPACHI
+sag_inizio  !byte 1,1,BANANA_BASE+BANANA_N
+sag_limite  !byte PALLA_BASE,VOLTO_BASE,0
+sag_quanti  !byte PALLA_N,VOLTO_N,BANANA_N
+; pagina da sommare a car_hi: il byte basso della maschera e' quello del carattere
+sag_masc    !byte >(masc_palla-PALLA_BASE*8),>(masc_volto-VOLTO_BASE*8),>(masc_banana-BANANA_BASE*8)
+sag_maplo   !byte <mappe_palla,<mappe_volto
+sag_maphi   !byte >mappe_palla,>mappe_volto
+sag_gllo    !byte <gl_palla,<gl_volto,<gl_banana
+sag_glhi    !byte >gl_palla,>gl_volto,>gl_banana
+sag_destlo  !byte <(PALLA_BASE*8),<(VOLTO_BASE*8),<(BANANA_BASE*8)
+sag_desthi  !byte >(PALLA_BASE*8),>(VOLTO_BASE*8),>(BANANA_BASE*8)
+bob_motore_fine
+!if * > $b454 { !error "motore bob: oltre $b454 ", * }
+* = $f220
+cam_cima    !fill 40,0
+* = $f258                               ; stessa parte bassa di mappe_volto a $9c58
+mappe
+!source "src/bob/dati_palla_mappe.inc"
+!if * > $f300 { !error "mappe palla" }
+* = $f300
+cam_fondo   !fill 40,0
+!if * > $f3f0 { !error "mappe: ", * }
+
+* = $cf77
+primo16
+        ; La prima immagine pronta non deve aspettare il ritmo della precedente.
+        ; Dalla seconda torna a decidere scegli_ritmo.
+        lda #0
+        sta z_scorta
+        sta bob_ritmo
+        rts
+!if * > $cf80 { !error "primo16" }
+* = $f7e0
+mira_palla16
+        ; Correzione del riempimento da zero quando sono attive le 19 banane.
+        ldx bob_modo
+        cpx #BMODO_BANANE
+        bne +
+        clc
+        adc #2
++       rts
+!if * > $f7eb { !error "primo16" }

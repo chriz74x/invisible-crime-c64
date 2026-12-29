@@ -1,0 +1,614 @@
+; fascia: pezzi nella zona $f000-$ffff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $f008
+
+gchk2
+    jsr zracupd                         ; $f008  20 00 72
+    lda pval                            ; $f00b  ad ff 66
+    cmp #$05                            ; $f00e  c9 05
+    lda #$b0                            ; $f010  a9 b0
+    bcc gchj                            ; $f012  90 02
+    lda #$c6                            ; $f014  a9 c6
+gchj
+    sta jbot+1                          ; $f016  8d 13 f5
+    rts                                 ; $f019  60
+spoff
+    lda vic_sprite_enable               ; $f01a  ad 15 d0
+    sta spsave                          ; $f01d  8d 5f 79
+    lda #$00                            ; $f020  a9 00
+    sta vic_sprite_enable               ; $f022  8d 15 d0
+    rts                                 ; $f025  60
+
+* = $f070
+
+fix6e
+    lda #$b0                            ; $f070  a9 b0
+    ldx pval                            ; $f072  ae ff 66
+    cpx #$05                            ; $f075  e0 05
+    bcc zfj1                            ; $f077  90 02
+    lda #$c6                            ; $f079  a9 c6
+zfj1
+    sta jbot+1                          ; $f07b  8d 13 f5
+    lda #$e8                            ; $f07e  a9 e8
+    sta jbot+2                          ; $f080  8d 14 f5
+    lda #$00                            ; $f083  a9 00
+    sta spmask                          ; $f085  8d 7a 79
+    ldx pval                            ; $f088  ae ff 66
+    cpx #$05                            ; $f08b  e0 05
+    beq fxp                             ; $f08d  f0 25
+    lda spxm,x                          ; $f08f  bd 32 67
+    beq fxr                             ; $f092  f0 1d
+    sta spmask                          ; $f094  8d 7a 79
+    lda jtab,x                          ; $f097  bd 3a 67
+    sta jbot+1                          ; $f09a  8d 13 f5
+    txa                                 ; $f09d  8a
+    bne fxp                             ; $f09e  d0 14
+    lda #$7b                            ; $f0a0  a9 7b
+    sta vcr1+1                          ; $f0a2  8d dc f4
+    sta vval+1                          ; $f0a5  8d 0e f5
+    lda $795e                           ; $f0a8  ad 5e 79
+    clc                                 ; $f0ab  18
+    adc #$12                            ; $f0ac  69 12
+    sta L_f518+1                        ; $f0ae  8d 19 f5
+fxr
+    jmp zracfix                         ; $f0b1  4c 6f f1
+fxp
+    lda #$7b                            ; $f0b4  a9 7b
+    sta L_f4f9+1                        ; $f0b6  8d fa f4
+    lda #$1b                            ; $f0b9  a9 1b
+    sta vval+1                          ; $f0bb  8d 0e f5
+    rts                                 ; $f0be  60
+w4calc
+    ldx pval                            ; $f0bf  ae ff 66
+    lda $795e                           ; $f0c2  ad 5e 79
+    clc                                 ; $f0c5  18
+    ldy spmask                          ; $f0c6  ac 7a 79
+    beq w4b                             ; $f0c9  f0 0b
+    adc w4tab,x                         ; $f0cb  7d 4f 67
+    cmp #$e4                            ; $f0ce  c9 e4
+    bcc w4ok                            ; $f0d0  90 07
+    lda #$e8                            ; $f0d2  a9 e8
+    bne w4ok                            ; $f0d4  d0 03
+w4b
+    adc w4t6a,x                         ; $f0d6  7d 57 67
+w4ok
+    sta L_f530+1                        ; $f0d9  8d 31 f5
+    rts                                 ; $f0dc  60
+L_f0dd
+    bit $02                             ; $f0dd  24 02
+    nop                                 ; $f0df  ea
+    nop                                 ; $f0e0  ea
+    nop                                 ; $f0e1  ea
+    rts                                 ; $f0e2  60
+    !byte $00,$00,$00                                                    ; $f0e3
+bl250
+    lda L_f530+1                        ; $f0e6  ad 31 f5
+    cmp #$e8                            ; $f0e9  c9 e8
+    bne L_f133                          ; $f0eb  d0 46
+!if TARGET = TARGET_REU {
+    jsr logo_riga_bassa
+    !fill 4,$ea
+} else {
+    ldx #$04                            ; $f0ed  a2 04
+L_f0ef
+    dex                                 ; $f0ef  ca
+    bne L_f0ef                          ; $f0f0  d0 fd
+    nop                                 ; $f0f2  ea
+    nop                                 ; $f0f3  ea
+}
+    jmp bns                             ; $f0f4  4c 12 f1
+
+* = $f112
+
+bns
+!if TARGET = TARGET_REU {
+    jmp logo_249
+    !fill 30,$ea
+} else {
+    lda vic_raster                      ; $f112  ad 12 d0
+    cmp #$f9                            ; $f115  c9 f9
+    bne bns                             ; $f117  d0 f9
+    ldx #$08                            ; $f119  a2 08
+dl31
+    dex                                 ; $f11b  ca
+    bne dl31                            ; $f11c  d0 fd
+    nop                                 ; $f11e  ea
+    nop                                 ; $f11f  ea
+    nop                                 ; $f120  ea
+    lda #$06                            ; $f121  a9 06
+    sta vic_background_color            ; $f123  8d 21 d0
+    ldx #$0a                            ; $f126  a2 0a
+dl32
+    dex                                 ; $f128  ca
+    bne dl32                            ; $f129  d0 fd
+    nop                                 ; $f12b  ea
+    nop                                 ; $f12c  ea
+    nop                                 ; $f12d  ea
+    lda #$00                            ; $f12e  a9 00
+    sta vic_background_color            ; $f130  8d 21 d0
+}
+L_f133
+    rts                                 ; $f133  60
+
+* = $f16f
+
+zracfix
+    lda zracon                          ; $f16f  ad 6b 67
+
+* = $f44e
+
+onecr
+    lda $795e                           ; $f44e  ad 5e 79
+    clc                                 ; $f451  18
+    adc #$13                            ; $f452  69 13
+    cpx #$05                            ; $f454  e0 05
+    bcc rset                            ; $f456  90 02
+    adc #$00                            ; $f458  69 00
+rset
+    sta L_f518+1                        ; $f45a  8d 19 f5
+    jsr fix6e                           ; $f45d  20 70 f0
+    jsr spoff                           ; $f460  20 1a f0
+    lda yv1                             ; $f463  ad b8 79
+    ldx pval                            ; $f466  ae ff 66
+    cpx #$02                            ; $f469  e0 02
+    bne nop2                            ; $f46b  d0 03
+    sec                                 ; $f46d  38
+    sbc #$01                            ; $f46e  e9 01
+nop2
+    sta L_f47b+1                        ; $f470  8d 7c f4
+    jmp rirq                            ; $f473  4c c8 ef
+part2
+    ldy #$56                            ; $f476  a0 56
+w1_f478
+    lda vic_raster                      ; $f478  ad 12 d0
+L_f47b
+    cmp #$00                            ; $f47b  c9 00
+    bcc w1_f478                         ; $f47d  90 f9
+    jsr sync                            ; $f47f  20 40 f6
+    ldx pval                            ; $f482  ae ff 66
+    cpx #$01                            ; $f485  e0 01
+    beq p1path                          ; $f487  f0 0e
+    cpx #$02                            ; $f489  e0 02
+    beq p2path                          ; $f48b  f0 15
+L_f48d
+    ldx #$0e                            ; $f48d  a2 0e
+dl1
+    dex                                 ; $f48f  ca
+    bne dl1                             ; $f490  d0 fd
+    nop                                 ; $f492  ea
+    nop                                 ; $f493  ea
+    jmp d16v                            ; $f494  4c aa f4
+p1path
+    ldx #$06                            ; $f497  a2 06
+dl2
+    dex                                 ; $f499  ca
+    bne dl2                             ; $f49a  d0 fd
+    nop                                 ; $f49c  ea
+    nop                                 ; $f49d  ea
+    nop                                 ; $f49e  ea
+    jmp d16v                            ; $f49f  4c aa f4
+p2path
+    ldx #$12                            ; $f4a2  a2 12
+dl6
+    dex                                 ; $f4a4  ca
+    bne dl6                             ; $f4a5  d0 fd
+    nop                                 ; $f4a7  ea
+    nop                                 ; $f4a8  ea
+    nop                                 ; $f4a9  ea
+d16v
+    ldx #$0f                            ; $f4aa  a2 0f
+    lda #$00                            ; $f4ac  a9 00
+    sta $dd00                           ; $f4ae  8d 00 dd
+    sty vic_memory_pointers             ; $f4b1  8c 18 d0
+    sty vic_background_color            ; $f4b4  8c 21 d0
+vband
+    lda #$1b                            ; $f4b7  a9 1b
+    sta vic_ctrl1                       ; $f4b9  8d 11 d0
+    nop                                 ; $f4bc  ea
+    nop                                 ; $f4bd  ea
+    jsr spsetup                         ; $f4be  20 70 f5
+w2_f4c1
+    lda vic_raster                      ; $f4c1  ad 12 d0
+L_f4c4
+    cmp #$00                            ; $f4c4  c9 00
+    bcc w2_f4c1                         ; $f4c6  90 f9
+    jsr sync                            ; $f4c8  20 40 f6
+    nop                                 ; $f4cb  ea
+    nop                                 ; $f4cc  ea
+    nop                                 ; $f4cd  ea
+    ldx #$11                            ; $f4ce  a2 11
+dl3
+    dex                                 ; $f4d0  ca
+    bne dl3                             ; $f4d1  d0 fd
+    bit $02                             ; $f4d3  24 02
+    ldx oldbank                         ; $f4d5  ae 25 65
+    ldy origmode                        ; $f4d8  ac 13 65
+vcr1
+    lda #$78                            ; $f4db  a9 78
+    sta vic_ctrl1                       ; $f4dd  8d 11 d0
+    stx $dd00                           ; $f4e0  8e 00 dd
+    sty vic_memory_pointers             ; $f4e3  8c 18 d0
+    lda #$18                            ; $f4e6  a9 18
+    sta $d016                           ; $f4e8  8d 16 d0
+
+* = $f50d
+
+vval
+    lda #$18                            ; $f50d  a9 18
+    sta vic_ctrl1                       ; $f50f  8d 11 d0
+jbot
+    jmp bothi                           ; $f512  4c c6 e8
+w3
+    lda vic_raster                      ; $f515  ad 12 d0
+L_f518
+    cmp #$00                            ; $f518  c9 00
+    bcc w3                              ; $f51a  90 f9
+    jmp L_f000                          ; $f51c  4c 00 f0
+
+* = $f640
+
+sync
+    ldx $dc06                           ; $f640  ae 06 dc
+    lda stab,x                          ; $f643  bd 00 f6
+    sta L_f649+1                        ; $f646  8d 4a f6
+L_f649
+    jmp sled                            ; $f649  4c 4c f6
+sled
+    cmp #$c9                            ; $f64c  c9 c9  (mai eseguito)
+    cmp #$c9                            ; $f64e  c9 c9  (mai eseguito)
+    cmp #$c9                            ; $f650  c9 c9  (mai eseguito)
+    cmp #$c9                            ; $f652  c9 c9
+    cmp #$c9                            ; $f654  c9 c9
+    cmp #$c9                            ; $f656  c9 c9
+    !byte $c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9 ; $f658
+    !byte $c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9 ; $f668
+    !byte $c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9,$c9 ; $f678
+    !byte $c9,$c9,$24,$ea                                              ; $f688
+    rts                                 ; $f68c  60
+    !byte $8c,$41,$f6,$c8,$8c,$47,$f6,$8c,$4d,$f6,$8c,$53,$f6,$8c,$bd,$f6 ; $f68d
+    !byte $60,$c9,$00                                                    ; $f69d
+textframe
+    lda yval                            ; $f6a0  ad fe 66
+    sec                                 ; $f6a3  38
+    sbc #$01                            ; $f6a4  e9 01
+    sta yv1                             ; $f6a6  8d b8 79
+    lda fontdone                        ; $f6a9  ad 62 79
+    bne fdone                           ; $f6ac  d0 15
+    jsr fontcopy                        ; $f6ae  20 be e9
+    jsr $dee2                           ; $f6b1  20 e2 de
+    ldx prevq                           ; $f6b4  ae 6a 79
+    jsr rowptr                          ; $f6b7  20 db e8
+    lda #$00                            ; $f6ba  a9 00
+    ldy #$4f                            ; $f6bc  a0 4f
+clr0
+    sta ($f6),y                         ; $f6be  91 f6
+    dey                                 ; $f6c0  88
+    bpl clr0                            ; $f6c1  10 fb
+fdone
+    lda qval                            ; $f6c3  ad fd 66
+    cmp prevq                           ; $f6c6  cd 6a 79
+    beq noq                             ; $f6c9  f0 11
+    ldx prevq                           ; $f6cb  ae 6a 79
+    jsr rowptr                          ; $f6ce  20 db e8
+    lda $f6                             ; $f6d1  a5 f6
+    sta $f8                             ; $f6d3  85 f8
+    lda $f7                             ; $f6d5  a5 f7
+    sta $f9                             ; $f6d7  85 f9
+    jsr rcopy                           ; $f6d9  20 b3 77
+noq
+    lda spend                           ; $f6dc  ad ba 79
+    beq nosh                            ; $f6df  f0 03
+    jsr doshift                         ; $f6e1  20 fd 87
+nosh
+    jmp gchk2                           ; $f6e4  4c 08 f0
+    !byte $8e,$61,$79,$a5,$0c,$8d,$01,$d1,$ad,$ff,$66,$c9,$05,$a9,$b0,$90 ; $f6e7
+    !byte $02,$a9,$c6,$8d,$13,$f5,$4c,$da,$e8                ; $f6f7
+maskframe
+    lda scroll_fascia_active            ; $f700  ad 58 0c
+    bne maskactive                      ; $f703  d0 01
+    rts                                 ; $f705  60  (mai eseguito)
+maskactive
+    lda qval                            ; $f706  ad fd 66
+    sta qval_6506                       ; $f709  8d 06 65
+!if TARGET = TARGET_REU {
+    lda logo_d018
+} else {
+    lda vic_memory_pointers             ; $f70c  ad 18 d0
+}
+    sta origmode                        ; $f70f  8d 13 65
+    jsr L_77a0                          ; $f712  20 a0 77
+    sta oldbank                         ; $f715  8d 25 65
+    lda $01                             ; $f718  a5 01
+    pha                                 ; $f71a  48
+    lda #$34                            ; $f71b  a9 34
+    sta $01                             ; $f71d  85 01
+    jsr textframe                       ; $f71f  20 a0 f6
+    pla                                 ; $f722  68
+    sta $01                             ; $f723  85 01
+    rts                                 ; $f725  60
+    !byte $34,$85,$01,$20,$a0,$f6,$ea,$ea,$ea,$4c,$39,$f7,$58,$65,$95,$02 ; $f726
+    !byte $ca,$10,$f8,$68,$85,$01,$60                            ; $f736
+schedulecheck
+    lda scroll_fascia_active            ; $f73d  ad 58 0c
+    beq L_f778                          ; $f740  f0 36
+    bit vic_ctrl1                       ; $f742  2c 11 d0
+    bmi L_f778                          ; $f745  30 31
+    lda vic_raster                      ; $f747  ad 12 d0
+    cmp #$45                            ; $f74a  c9 45
+    bcc L_f778                          ; $f74c  90 2a
+sched_tardi                             ; A = riga
+    clc                                 ; $f74e  18
+    adc #$08                            ; $f74f  69 08
+    cmp raster_first_line               ; $f751  cd 00 0e
+    bcc schedarm                        ; $f754  90 0a
+    lda #$01                            ; $f756  a9 01
+    sta vic_irq_status                  ; $f758  8d 19 d0
+    pla                                 ; $f75b  68
+    pla                                 ; $f75c  68
+!if TARGET = TARGET_REU {
+    jmp rombo_f400                      ; frame in ritardo: prima via il rombo
+} else {
+    jmp L_f400                          ; $f75d  4c 00 f4
+}
+schedarm
+    lda raster_first_line               ; $f760  ad 00 0e
+!if TARGET = TARGET_REU {
+    !fill 3,$ea
+} else {
+    sta vic_raster                      ; $f763  8d 12 d0
+}
+    lda #$00                            ; $f766  a9 00
+    sta irq_raster_second_L8444+1       ; $f768  8d 45 84
+    lda #$f4                            ; $f76b  a9 f4
+    sta irq_raster_second_L8444+2       ; $f76d  8d 46 84
+!if TARGET = TARGET_REU {
+    jsr rombo_fascia
+} else {
+    jsr raster_arm_original             ; $f770  20 00 84
+}
+    lda #$01                            ; $f773  a9 01
+    sta vic_irq_status                  ; $f775  8d 19 d0
+L_f778
+    jmp zm_post                         ; $f778  4c 59 8b
+    !byte $ab,$ab,$f3,$ff,$00                                        ; $f77b
+calibrate
+    pha                                 ; $f780  48
+    txa                                 ; $f781  8a
+    pha                                 ; $f782  48
+calhigh
+    lda vic_ctrl1                       ; $f783  ad 11 d0
+    bpl calhigh                         ; $f786  10 fb
+callow
+    lda vic_ctrl1                       ; $f788  ad 11 d0
+    bmi callow                          ; $f78b  30 fb
+calwait
+    lda vic_raster                      ; $f78d  ad 12 d0
+    cmp #$fc                            ; $f790  c9 fc
+    bne calwait                         ; $f792  d0 f9
+    ldx vic_raster                      ; $f794  ae 12 d0
+calloop
+    inx                                 ; $f797  e8
+    nop                                 ; $f798  ea
+    nop                                 ; $f799  ea
+    nop                                 ; $f79a  ea
+    nop                                 ; $f79b  ea
+    nop                                 ; $f79c  ea
+    nop                                 ; $f79d  ea
+    nop                                 ; $f79e  ea
+    nop                                 ; $f79f  ea
+    nop                                 ; $f7a0  ea
+    nop                                 ; $f7a1  ea
+    nop                                 ; $f7a2  ea
+    nop                                 ; $f7a3  ea
+    nop                                 ; $f7a4  ea
+    nop                                 ; $f7a5  ea
+    nop                                 ; $f7a6  ea
+    nop                                 ; $f7a7  ea
+    nop                                 ; $f7a8  ea
+    nop                                 ; $f7a9  ea
+    nop                                 ; $f7aa  ea
+    nop                                 ; $f7ab  ea
+    nop                                 ; $f7ac  ea
+    nop                                 ; $f7ad  ea
+    nop                                 ; $f7ae  ea
+    nop                                 ; $f7af  ea
+    nop                                 ; $f7b0  ea
+    nop                                 ; $f7b1  ea
+    bit $22                             ; $f7b2  24 22
+    cpx vic_raster                      ; $f7b4  ec 12 d0
+    beq calloop                         ; $f7b7  f0 de
+    nop                                 ; $f7b9  ea
+    nop                                 ; $f7ba  ea
+    nop                                 ; $f7bb  ea
+    nop                                 ; $f7bc  ea
+    nop                                 ; $f7bd  ea
+    nop                                 ; $f7be  ea
+    nop                                 ; $f7bf  ea
+    nop                                 ; $f7c0  ea
+    lda #$3e                            ; $f7c1  a9 3e
+    sta $dc06                           ; $f7c3  8d 06 dc
+    lda #$00                            ; $f7c6  a9 00
+    sta $dc07                           ; $f7c8  8d 07 dc
+    lda #$11                            ; $f7cb  a9 11
+    sta $dc0f                           ; $f7cd  8d 0f dc
+    pla                                 ; $f7d0  68
+    tax                                 ; $f7d1  aa
+    pla                                 ; $f7d2  68
+    jmp bob_inizio                      ; $f7d3  (src/bob/inizio.a)
+
+* = $fa00
+
+; Ganci della regia sui record di scena ($b4ef chiama scena_controlla_6a con il byte alto dell'indirizzo
+; del record in A). Se una scena scrive nel blocco $6axx, alla fine del file si copia $6a57-$6aff
+; in $fb57-$fbff (scena_specchia_6a57): le due zone devono restare uguali.
+scena_controlla_6a
+    sta cwr+2                           ; $fa00  8d 11 b5
+    cmp #$6a + (SPOST_6A >> 8)          ; $fa03  c9 6a  qui si confronta il vero indirizzo scritto dal record: va spostato
+    bne L_fa0c                          ; $fa05  d0 05
+    lda #$01                            ; $fa07  a9 01
+    sta scena_flag_6a                           ; $fa09  8d 2e fa
+L_fa0c
+    rts                                 ; $fa0c  60
+scena_fine_record
+    tax                                 ; $fa0d  aa
+    beq scena_specchia_6a57                          ; $fa0e  f0 03
+    jmp L_b50c                          ; $fa10  4c 0c b5
+scena_specchia_6a57
+    lda scena_flag_6a                           ; $fa13  ad 2e fa
+    beq L_fa2a                          ; $fa16  f0 12
+    ldx #$00                            ; $fa18  a2 00
+scena_specchia_ciclo
+    lda $6a57 + SPOST_6A,x            ; $fa1a  bd 57 6a
+    sta $fb57,x                         ; $fa1d  9d 57 fb
+    inx                                 ; $fa20  e8
+    cpx #$a9                            ; $fa21  e0 a9
+    bne scena_specchia_ciclo                          ; $fa23  d0 f5
+    lda #$00                            ; $fa25  a9 00
+    sta scena_flag_6a                           ; $fa27  8d 2e fa
+L_fa2a
+    lda #$00                            ; $fa2a  a9 00
+    tax                                 ; $fa2c  aa
+    rts                                 ; $fa2d  60
+
+* = $fc00
+
+L_fc00
+    txa                                 ; $fc00  8a
+    beq L_fc07                          ; $fc01  f0 04
+    lda #$1a                            ; $fc03  a9 1a
+    bne L_fc09                          ; $fc05  d0 02
+L_fc07
+    lda #$00                            ; $fc07  a9 00
+L_fc09
+    sta L_fc26+1                        ; $fc09  8d 27 fc
+    clc                                 ; $fc0c  18
+    adc ClearFirstRow                   ; $fc0d  6d 9f b6
+    tax                                 ; $fc10  aa
+    lda $fc59,x                         ; $fc11  bd 59 fc
+    sta L_fc50+1                        ; $fc14  8d 51 fc
+    lda $fc8d,x                         ; $fc17  bd 8d fc
+    sta L_fc50+2                        ; $fc1a  8d 52 fc
+    lda ClearFirstRow                   ; $fc1d  ad 9f b6
+    clc                                 ; $fc20  18
+    adc ClearRowCount                   ; $fc21  6d a0 b6
+    pha                                 ; $fc24  48
+    clc                                 ; $fc25  18
+L_fc26
+    adc #$00                            ; $fc26  69 00
+    tax                                 ; $fc28  aa
+    lda $fc59,x                         ; $fc29  bd 59 fc
+    sta L_fc41+1                        ; $fc2c  8d 42 fc
+    sta L_fc49+1                        ; $fc2f  8d 4a fc
+    sta L_fc55+1                        ; $fc32  8d 56 fc
+    lda $fc8d,x                         ; $fc35  bd 8d fc
+    sta L_fc41+2                        ; $fc38  8d 43 fc
+    sta L_fc49+2                        ; $fc3b  8d 4b fc
+    sta L_fc55+2                        ; $fc3e  8d 57 fc
+L_fc41
+    lda OPERANDO                   ; $fc41  ad ff ff
+    sta L_fc53+1                        ; $fc44  8d 54 fc
+    lda #$60                            ; $fc47  a9 60
+L_fc49
+    sta OPERANDO                   ; $fc49  8d ff ff
+    pla                                 ; $fc4c  68
+    tax                                 ; $fc4d  aa
+    lda #$00                            ; $fc4e  a9 00
+L_fc50
+    jsr OPERANDO                   ; $fc50  20 ff ff
+L_fc53
+    lda #$8d                            ; $fc53  a9 8d
+L_fc55
+    sta OPERANDO                   ; $fc55  8d ff ff
+    rts                                 ; $fc58  60
+    !byte $02,$7a,$f2,$6a,$e2,$5a,$d2,$4a,$c2,$3a,$b2,$2a,$a2,$1a,$92,$0a ; $fc59
+    !byte $82,$00,$78,$f0,$68,$e0,$52,$ca,$42,$ba,$02,$7a,$f2,$6a,$e2,$5a ; $fc69
+    !byte $d2,$4a,$00,$78,$f0,$68,$e0,$1a,$92,$0a,$82,$fa,$72,$ea,$62,$da ; $fc79
+    !byte $52,$ca,$42,$ba,$e0,$e0,$e0,$e1,$e1,$e2,$e2,$e3,$e3,$e4,$e4,$e5 ; $fc89
+    !byte $e5,$e6,$e6,$e7,$e7,$7b,$7b,$7b,$7c,$7c,$ea,$ea,$eb,$eb,$ec,$ec ; $fc99
+    !byte $ec,$ed,$ed,$ee,$ee,$ef,$60,$60,$60,$61,$61,$f2,$f2,$f3,$f3,$a9 ; $fca9
+    !byte $aa,$aa,$ab,$ab,$ac,$ac,$ad,$ad,$ff,$ff,$15,$ff,$fe,$ff,$ff ; $fcb9
+; Ganci sui puntatori dei bobs (A = byte alto, Y o $b3 = byte basso).
+; Gli indirizzi $6958-$6a56 sono "virtuali": si girano in $fa58-$fb56 (+$91 sul byte alto).
+; Dal blocco vero $6a57-$6fff invece non si gira niente. Le tabelle che passano di qui
+; (local: $341d-$344c; mio: $ca9d-$caee, $fb3c, scritte dalle scene) contengono tutte e due le cose.
+gancio_ptr_local
+    cmp #$69                            ; $fcc8  c9 69
+    beq L_fcd6                          ; $fcca  f0 0a
+    cmp #$6a                            ; $fccc  c9 6a  indirizzo "virtuale": NON va spostato con SPOST_6A
+    bne gancio_ptr_local_fine                          ; $fcce  d0 0d
+    cpy #$57                            ; $fcd0  c0 57
+    bcs gancio_ptr_local_fine                          ; $fcd2  b0 09
+    bcc gancio_ptr_local_gira                          ; $fcd4  90 04
+L_fcd6
+    cpy #$58                            ; $fcd6  c0 58
+    bcc gancio_ptr_local_fine                          ; $fcd8  90 03
+gancio_ptr_local_gira
+    clc                                 ; $fcda  18
+    adc #$91                            ; $fcdb  69 91
+gancio_ptr_local_fine
+    sta cnt2                            ; $fcdd  85 b9
+    sty sph                             ; $fcdf  84 b8
+    jmp L_14d3                          ; $fce1  4c d3 14
+    !byte $ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$fd,$ff ; $fce4
+gancio_ptr_mio
+    cmp #$69                            ; $fcf0  c9 69
+    beq L_fd00                          ; $fcf2  f0 0c
+    cmp #$6a                            ; $fcf4  c9 6a  indirizzo "virtuale": NON va spostato con SPOST_6A
+    bne L_fd09                          ; $fcf6  d0 11
+    ldx $b3                             ; $fcf8  a6 b3
+    cpx #$57                            ; $fcfa  e0 57
+    bcs L_fd09                          ; $fcfc  b0 0b
+    bcc L_fd06                          ; $fcfe  90 06  (mai eseguito)
+L_fd00
+    ldx $b3                             ; $fd00  a6 b3  (mai eseguito)
+    cpx #$58                            ; $fd02  e0 58  (mai eseguito)
+    bcc L_fd09                          ; $fd04  90 03  (mai eseguito)
+L_fd06
+    clc                                 ; $fd06  18  (mai eseguito)
+    adc #$91                            ; $fd07  69 91  (mai eseguito)
+L_fd09
+    sta dp_                             ; $fd09  85 b4
+    ldx rtop                            ; $fd0b  a6 ad
+    jmp L_fec2                          ; $fd0d  4c c2 fe
+    !byte $77,$78,$79,$7a,$7b,$7c,$7d,$7e,$7f,$80,$81,$82,$83,$84,$85,$86 ; $fd10
+    !byte $87,$88,$89,$8a,$8b,$8c,$85,$86,$87,$88,$89,$8a,$8b,$8d,$8e,$8f ; $fd20
+    !byte $90,$91,$8e,$8f,$90,$92,$93,$94,$7d,$95,$96,$94,$7d,$97,$98,$99 ; $fd30
+    !byte $9a,$9b,$9b,$9c,$9d,$9e,$9f,$99,$9a,$9b,$9b,$9c,$9d,$a0,$a1,$99 ; $fd40
+    !byte $9a,$9b,$9b,$9c,$9d,$9e,$9f,$99,$9a,$9b,$9b,$9c,$9d,$a0,$a2,$a3 ; $fd50
+    !byte $a4,$a5,$a6,$a7,$8f,$a8,$91,$a7,$8f,$90,$a6,$a7,$8f,$a9,$91,$a3 ; $fd60
+    !byte $a4,$a5,$a6,$a7,$8f,$a8,$91,$a7,$8f,$90,$a6,$a7,$8f,$a9,$a9,$85 ; $fd70
+    !byte $86,$87,$88,$89,$8a,$8b,$8c,$85,$86,$87,$88,$89,$8a,$8b,$8c,$85 ; $fd80
+    !byte $86,$87,$88,$89,$8a,$8b,$8c,$85,$86,$87,$88,$89,$8a,$8b,$8d,$8e ; $fd90
+    !byte $8f,$90,$91,$8e,$8f,$90,$92,$93,$94,$7d,$95,$96,$94,$7d,$97,$aa ; $fda0
+    !byte $ab,$8f,$ac,$ad,$ae,$af,$b0,$b1,$82,$b2,$7c,$7d,$7e,$7f,$80,$81 ; $fdb0
+    !byte $82,$83,$84,$99,$9a,$9b,$9b,$9c,$9d,$9e,$9f,$99,$9a,$9b,$9b,$9c ; $fdc0
+    !byte $9d,$a0,$a1,$99,$9a,$9b,$9b,$9c,$9d,$9e,$9f,$99,$9a,$9b,$9b,$9c ; $fdd0
+    !byte $9d,$a0,$a2,$ab,$8f,$ac,$ad,$ae,$af,$b0,$b1,$82,$b3 ; $fde0
+L_fded
+    cmp #$fc                            ; $fded  c9 fc
+    bcs L_fdf3                          ; $fdef  b0 02
+    sec                                 ; $fdf1  38
+    rts                                 ; $fdf2  60
+L_fdf3
+    clc                                 ; $fdf3  18
+    rts                                 ; $fdf4  60
+L_fdf5
+    ldy $791e,x                         ; $fdf5  bc 1e 79
+L_fdf8
+    lda $1403,y                         ; $fdf8  b9 03 14
+    cmp #$ff                            ; $fdfb  c9 ff
+    bne L_fe06                          ; $fdfd  d0 07
+    lda $1465,y                         ; $fdff  b9 65 14
+    tay                                 ; $fe02  a8
+    jmp L_fdf8                          ; $fe03  4c f8 fd
+L_fe06
+    sta $7918,x                         ; $fe06  9d 18 79
+    lda $1465,y                         ; $fe09  b9 65 14
+    sta $791b,x                         ; $fe0c  9d 1b 79
+    iny                                 ; $fe0f  c8
+    tya                                 ; $fe10  98
+    sta $791e,x                         ; $fe11  9d 1e 79
+    lda $791b,x                         ; $fe14  bd 1b 79
+    jmp L_8901                          ; $fe17  4c 01 89
+    !byte $ff,$f3,$ab,$00,$00,$5f                                  ; $fe1a

@@ -1,0 +1,246 @@
+!zone bob_larghi_reu
+; ============================================================================================
+; IMMAGINI INTERE DEI BOB, VERSIONE REU
+; Ogni immagine (sagoma, onda, passo) sta gia' intera nella REU: le righe di schermo, coi vuoti dove potevano esserci i
+; bob fino a CODA passi prima, e subito dopo i suoi caratteri, dal codice 1 in su (strumenti/sovrapposizioni.py).
+; Per palla, volto e banana sono solo i compositi, quelli fissi restano in cima al set; per le forme intermedie tutti.
+; ============================================================================================
+CODA = 6                ; passi d'onda che le righe sanno cancellare
+S = $40                 ; la voce d'indice: 0 indirizzo REU, 3 dove nello schermo, 5 pezzi da 8 di schermo, 6 caratteri
+z_resto  = $72          ; pezzi ancora da copiare
+z_pezzi  = $73
+OTTO     = 20           ; pezzi da 8 nella routine srotolata
+FASCIA_FINE = 25        ; la fascia ha righe critiche dalla prima fino a 25 piu' sotto...
+VICINO   = FASCIA_FINE+15 ; ...li', e da 14 righe prima, la CPU non va fermata piu' di 4 cicli di fila
+
+* = $c400
+larghi  ldy buffer_work
+        lda z_fase
+        sec
+        sbc fase_di,y
+        and #127
+        cmp #CODA+1
+        bcc +
+        lda largo_di,y                  ; troppo tempo dall'ultimo uso di questo schermo: si pulisce tutto
+        beq +
+        jsr pulisci_schermo
+        ldy buffer_work
++       lda z_fase
+        sta fase_di,y
+        lda z_onda
+        sta onda_di_lo,y
+        lda z_onda+1
+        sta onda_di_hi,y
+        lda #1
+        sta largo_di,y
+        lda #INTERE_REU>>16&$f8         ; prima la variabile, poi il registro (vedi rombo.a)
+        sta rombo_banco
+        lda #INTERE_REU>>16
+        sta $df06
+        lda z_fase                      ; voce da 8 byte: quattro pagine per sagoma e onda
+        asl
+        asl
+        asl
+        sta $df04
+        lda z_fase
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        ora intere_pag
+        sta $df05
+        lda #S
+        sta $df02
+        lda #0
+        sta $df03
+        lda #4
+        ldy #$91
+        sta $df07
+        sty $df01
+        nop
+        sta $df07
+        sty $df01
+        lda S+2
+        and #$f8
+        sta rombo_banco
+        lda S+2
+        sta $df06
+        lda S
+        sta $df04
+        lda S+1
+        sta $df05
+        lda S+3
+        sta $df02
+        ldy buffer_work
+        lda pag_schermi,y
+        ora S+4
+        sta $df03
+        ldy S+5
+        jsr copia
+        lda #8                          ; i caratteri vengono subito dopo: cambia solo la destinazione
+        sta $df02
+        lda z_pagchr
+        sta $df03
+        ldy S+6
+        jsr copia
+        lda #0
+        sta rombo_banco
+        rts
+
+; Y pezzi da 8 byte dalla REU, dagli indirizzi gia' impostati. Sopra la fascia una riga di ritardo non disturba nessuno:
+; 64 byte per volta. Altrove, a gruppi di 8 pezzi, come dice dma_pezzi
+copia   sty z_resto
+.ancora lda $d012
+        cmp #17                         ; (0-16 puo' essere anche 256-272, la zona del logo)
+        bcs +
+        jmp .piano
++       lda raster_first_line           ; righe che mancano alla fascia
+        sbc $d012
+        bcs +
+        jmp .piano
++       cmp #29
+        bcc .corto
+        lda z_resto                     ; tante: 512 byte di fila, 64 alla volta (fra l'uno e l'altro entrano le stelle)
+        sbc #64
+        bcc .medio
+        sta z_resto
+        lda #64
+        ldy #$91
+!for .i,1,8 {
+        sta $df07
+        sty $df01
+        nop
+}
+        lda z_resto
+        bne .ancora
+        rts
+.corto  cmp #17
+        bcs .medio
+        jmp .piano
+.medio
+        lda z_resto
+        cmp #8
+        bcc .ultimi
+        sbc #8
+        sta z_resto
+        lda #64
+        sta $df07
+        lda #$91
+        sta $df01
+        lda z_resto
+        beq +
+        jmp .ancora
++       rts
+.ultimi asl
+        asl
+        asl
+        sta $df07
+        lda #$91
+        sta $df01
+        rts
+.piano  lda z_resto
+        tay
+        sec
+        sbc #8
+        bcs +
+        lda #0
++       sta z_resto
+        beq +
+        ldy #8
++       jsr dma_pezzi
+        lda z_resto
+        beq +
+        jmp .ancora
++       rts
+
+fase_di      !byte 0,0                  ; passo d'onda dell'immagine rimasta in ogni schermo, e la sua onda
+onda_di_lo   !byte 0,0
+onda_di_hi   !byte 0,0
+largo_di     !byte 0,0                  ; 1 = nello schermo ci sono palle o volti di quell'onda
+pag_schermi  !byte $40,$44
+intere_pag   !byte 0                    ; pagina dell'indice per sagoma e onda in uso
+
+; schermo di lavoro tutto vuoto (non i puntatori degli sprite): quattro volte 256 zeri dalla REU, l'ultima 232
+pulisci_schermo
+        ldx #3
+-       ldy buffer_work
+        txa
+        ora pag_schermi,y
+        sta $df03
+        lda #0
+        sta $df02
+        lda #<REU_ZERI
+        sta $df04
+        lda #>REU_ZERI
+        sta $df05
+        lda #REU_ZERI>>16
+        sta $df06
+        ldy #32
+        cpx #3
+        bne +
+        ldy #29
++       stx z_tmp
+        jsr copia
+        ldx z_tmp
+        dex
+        bpl -
+        rts
+
+; quale onda e' in uso, e dove sta l'indice delle sue immagini
+scegli_strisce
+        ldx #ONDE-1
+-       lda z_onda
+        cmp onda_lo,x
+        bne +
+        lda bob_onda+1
+        cmp onda_hi,x
+        beq ++
++       dex
+        bpl -
+        inx
+++      stx logo_onda
+        txa
+        ldx bob_sagoma
+        ldy bob_modo
+        cpy #BMODO_35
+        bne +
+        ldx #9                          ; le 35 banane hanno le loro immagini
++       clc
+        adc sag_onde,x
+        asl
+        asl
+        sta intere_pag
+        rts
+
+; toglie i bob vecchi dal buffer di lavoro, se non ci pensano i vuoti delle immagini nuove
+via_i_vecchi
+        ldy buffer_work
+        lda bob_disegno,y
+        beq .niente
+        lda bob_modo
+        beq +
+        lda onda_di_lo,y
+        cmp z_onda
+        bne +
+        lda onda_di_hi,y
+        cmp z_onda+1
+        beq .niente
++       lda #0
+        sta largo_di,y
+        jmp pulisci_schermo
+.niente rts
+
+otto_ingr      !for .i,0,OTTO { !byte <(otto+(OTTO-.i)*6) }
+
+* = $3df0
+!source "src/bob/reu_strisce.inc"
+!if * > $3f70 { !error "3df0: ", * }
+* = $7a18
+otto                                    ; un pezzo da 8 byte l'uno, lontano dalla fascia
+!for .i,0,OTTO-1 {
+        sta $df07
+        sty $df01
+}
+        rts
+!if >otto != >* { !error "otto: cambia pagina" }

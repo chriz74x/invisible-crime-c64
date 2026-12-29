@@ -1,0 +1,71 @@
+; scroller: pezzi nella zona $b000-$bfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $bf00
+
+scroll_update_y
+!if TARGET = TARGET_REU {
+    lda logo_nono                       ; nono bit della riga 270 (logo_due), se serve
+} else {
+    lda #$1b                            ; $bf00  a9 1b
+}
+    sta vic_ctrl1                       ; $bf02  8d 11 d0
+    lda loff                            ; $bf05  ad ec 1c
+    clc                                 ; $bf08  18
+    adc #$83                            ; $bf09  69 83
+!if TARGET = TARGET_REU {
+    jmp .g
+    !fill 12,$ea
+.g
+} else {
+    nop                                 ; $bf0b  ea
+    nop                                 ; $bf0c  ea
+    nop                                 ; $bf0d  ea
+    nop                                 ; $bf0e  ea
+    nop                                 ; $bf0f  ea
+    nop                                 ; $bf10  ea
+    nop                                 ; $bf11  ea
+    nop                                 ; $bf12  ea
+    nop                                 ; $bf13  ea
+    nop                                 ; $bf14  ea
+    nop                                 ; $bf15  ea
+    nop                                 ; $bf16  ea
+    nop                                 ; $bf17  ea
+    nop                                 ; $bf18  ea
+    nop                                 ; $bf19  ea
+    nop                                 ; $bf1a  ea
+}
+    sta scroll_y_top                    ; $bf1b  8d 5a 0c
+    jmp L_bf27                          ; $bf1e  4c 27 bf
+    !byte $00,$00,$00,$00,$00,$00                                  ; $bf21
+L_bf27
+    clc                                 ; $bf27  18
+    adc #$00                            ; $bf28  69 00
+    jmp scroll_update_y_LBF2D           ; $bf2a  4c 2d bf
+scroll_update_y_LBF2D
+!if TARGET = TARGET_REU {
+    sta logo_y                          ; agli sprite ci pensa logo_due
+    jmp .h
+    !fill 15,$ea
+.h
+} else {
+    sta SPR0Y                           ; $bf2d  8d 01 d0
+    sta vic_sprite1_y                   ; $bf30  8d 03 d0
+    sta vic_sprite2_y                   ; $bf33  8d 05 d0
+    sta vic_sprite3_y                   ; $bf36  8d 07 d0
+    sta vic_sprite4_y                   ; $bf39  8d 09 d0
+    sta vic_sprite5_y                   ; $bf3c  8d 0b d0
+    sta vic_sprite6_y                   ; $bf3f  8d 0d d0
+}
+    lda #$01                            ; $bf42  a9 01
+    sta scroll_fascia_active            ; $bf44  8d 58 0c
+    jmp engine_tick                     ; $bf47  4c 71 80
+    !byte $02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02 ; $bf4a
+    !byte $02,$02,$02,$02,$02,$02,$02,$03,$03,$03,$03,$03,$03,$03,$03,$03 ; $bf5a
+    !byte $03,$03,$03,$03,$03,$03,$03,$03,$03,$03,$03,$04,$04,$04,$04,$04 ; $bf6a
+    !byte $04,$04,$04,$05,$05,$05,$05,$05,$05,$05,$05,$06,$06,$06,$06,$07 ; $bf7a
+    !byte $07,$07,$07,$07,$07,$07,$07,$08,$08,$08,$08,$08,$08,$08,$08,$09 ; $bf8a
+    !byte $09,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09 ; $bf9a
+    !byte $09,$09,$09,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a ; $bfaa
+    !byte $0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a,$0a ; $bfba
+    !byte $0a,$0a,$02,$02,$02                                        ; $bfca

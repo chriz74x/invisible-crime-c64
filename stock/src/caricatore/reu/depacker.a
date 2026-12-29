@@ -1,0 +1,378 @@
+; La finestra AmigaDOS e il "depacker", prima del demo (solo REU). Banco video $4000: schermo $4400, caratteri $4800.
+; Caratteri coi bit invertiti: il testo e' il fondo ($d021), il resto il colore della cella. Cosi' il colore del testo si cambia
+; a qualunque riga di raster, come fa il depacker del video.
+; $4400-$5fff va in REU ($0fa000) e torna al suo posto alla fine: il demo trova la RAM di prima.
+; Sta in REU a $0fd000; il pacchetto di avvio lo copia a $c800. Tempi presi dal video, a 50 frame al secondo.
+!source "build/reu_offsets.inc"
+REU_CMD = $df01
+REU_C64 = $df02
+REU_REU = $df04
+REU_LEN = $df07
+d_scr   = $4400
+d_car   = $4800
+d_camp  = $5000         ; i due colpi: un campione a 4 bit per byte, uno ogni 63 cicli (15,6 kHz)
+CORTO   = 593
+LUNGO   = 1406
+d_p     = $fb           ; puntatore
+d_n     = $fd           ; campioni rimasti, 2 byte
+d_f     = $02           ; frame, 2 byte
+VERDE_DA = 170          ; 3,4 secondi
+VERDE_A  = 390
+FINE     = 402
+
+!macro reu .c64, .reu, .quanti, .cmd {
+        lda #<.c64
+        sta REU_C64
+        lda #>.c64
+        sta REU_C64+1
+        lda #<.reu
+        sta REU_REU
+        lda #>.reu
+        sta REU_REU+1
+        lda #(.reu >> 16)
+        sta REU_REU+2
+        lda #<.quanti
+        sta REU_LEN
+        lda #>.quanti
+        sta REU_LEN+1
+        lda #.cmd
+        sta REU_CMD
+}
+
+* = $c800
+depacker
+        sei
+        lda #$0b
+        sta $d011
+        +reu $4400, $0fa000, $1c00, $90             ; C64 -> REU
+        +reu d_scr, $0fe000, 1000, $91
+        +reu d_car, $0fe400, 2048, $91
+        +reu d_camp, $0fc000, CORTO+LUNGO, $91
+        ldx #0
+        lda #6                          ; fondo blu, la freccia rossa
+-       sta $d800,x
+        sta $d900,x
+        sta $da00,x
+        sta $dae8,x
+        inx
+        bne -
+        lda #2
+        sta $d800+40+2
+        ldx #3                          ; le righe di testo partono vuote e tornano una alla volta
+-       jsr d_vuota
+        inx
+        cpx #16
+        bne -
+        lda #3
+        jsr d_cursore
+        lda #0
+        sta d_f
+        sta d_f+1
+        ldx #24                         ; SID: tre voci ferme a livello fisso, cosi' il volume suona anche sull'8580
+-       sta $d400,x
+        dex
+        bpl -
+        ldx #14
+-       lda #$ff
+        sta $d406,x
+        lda #$49
+        sta $d404,x
+        txa
+        sec
+        sbc #7
+        tax
+        bpl -
+        lda #8
+        sta $d418
+        lda $dd00
+        and #$fc
+        ora #$02
+        sta $dd00
+        lda #$12
+        sta $d018
+        lda #$c8
+        sta $d016
+        lda #6
+        sta $d020
+        lda #1
+        sta $d021
+        lda #0
+        sta $d015
+        jsr d_frame
+        lda #$1b
+        sta $d011
+
+.ciclo  jsr d_frame
+        jsr d_testo
+        jsr d_suono
+        lda d_f+1                       ; verde: da VERDE_DA a VERDE_A, fasce nuove a ogni frame
+        bne .alto
+        lda d_f
+        cmp #VERDE_DA
+        bcc .avanti
+        bne .verde
+        ldx #0                          ; si passa al verde
+-       lda $d800,x
+        jsr d_in_verde
+        sta $d800,x
+        lda $d900,x
+        jsr d_in_verde
+        sta $d900,x
+        lda $da00,x
+        jsr d_in_verde
+        sta $da00,x
+        lda $dae8,x
+        jsr d_in_verde
+        sta $dae8,x
+        inx
+        bne -
+        lda #5
+        sta $d020
+        bne .verde
+.alto   lda d_f
+        cmp #<VERDE_A
+        bcs .dopo
+.verde  jsr d_fasce
+        jmp .avanti
+.dopo   cmp #<FINE
+        bcs .fine
+        lda #5                          ; solo verde
+        sta $d021
+        ldx d_cur
+        jsr d_arancio
+.avanti inc d_f
+        bne .ciclo
+        inc d_f+1
+        bne .ciclo
+.fine   lda #$ff                        ; il timer della CIA2 torna come dopo il reset
+        sta $dd04
+        sta $dd05
+        lda #$0b
+        sta $d011
+        lda #0
+        sta $d020
+        sta $d021
+        ldx #24
+-       sta $d400,x
+        dex
+        bpl -
+        lda $dd00
+        ora #$03
+        sta $dd00
+        +reu $4400, $0fa000, $1c00, $91             ; REU -> C64
+        rts
+
+d_in_verde
+        and #15                         ; il blu diventa verde, rosso e arancio restano
+        cmp #6
+        bne +
+        lda #5
++       rts
+
+; fasce di altezza casuale dalla barra del titolo in giu', ognuna col suo colore; il ritardo sposta lo stacco dentro la riga
+d_fasce
+-       lda $d011
+        bmi -
+        lda $d012
+        cmp #50
+        bne -
+        jsr d_tinta
+        sta $d021
+        lda #58
+        sta d_y
+.fascia jsr d_caso
+        and #31
+        clc
+        adc #5
+        adc d_y
+        bcs .via
+        cmp #236
+        bcs .via
+        sta d_y
+        jsr d_tinta
+        tay
+        jsr d_caso
+        and #7
+        tax
+        inx
+-       lda $d012
+        cmp d_y
+        bcc -
+-       dex
+        bne -
+        sty $d021
+        jmp .fascia
+.via    rts
+d_tinta jsr d_caso
+        and #15
+        tax
+        lda d_tinte,x
+        rts
+d_caso  lda d_seme
+        asl
+        bcc +
+        eor #$1d
++       sta d_seme
+        rts
+
+d_frame
+-       lda $d012
+        cmp #251
+        bne -
+-       lda $d012
+        cmp #251
+        beq -
+        rts
+
+; d_p = schermo della riga X
+d_riga  lda d_slo,x
+        sta d_p
+        lda d_shi,x
+        sta d_p+1
+        rts
+d_vuota jsr d_riga
+        ldy #36
+        lda #0
+-       sta (d_p),y
+        dey
+        cpy #3
+        bcs -
+        rts
+; rimette le colonne 3-36 della riga di testo X dalla REU (mappa a $0fe000, un kilobyte pieno: basta spostare il byte alto)
+d_metti jsr d_riga
+        clc
+        lda d_p
+        adc #3
+        sta REU_C64
+        sta REU_REU
+        lda d_p+1
+        adc #0
+        sta REU_C64+1
+        sec
+        sbc #>d_scr
+        clc
+        adc #$e0
+        sta REU_REU+1
+        lda #$0f
+        sta REU_REU+2
+        lda #34
+        sta REU_LEN
+        lda #0
+        sta REU_LEN+1
+        lda #$91
+        sta REU_CMD
+        rts
+
+; il cursore e' una cella vuota colorata di arancio. A = riga nuova
+d_cursore
+        pha
+        ldx d_cur
+        lda #6
+        jsr d_cella
+        pla
+        sta d_cur
+        tax
+d_arancio
+        lda #8
+; A = colore della cella del cursore nella riga X
+d_cella pha
+        lda d_slo,x
+        sta d_p
+        lda d_shi,x
+        clc
+        adc #>($d800-d_scr)
+        sta d_p+1
+        pla
+        ldy #3
+        sta (d_p),y
+        rts
+
+d_testo lda d_f+1
+        bne .no
+        ldx #d_quante-1
+-       lda d_quando,x
+        cmp d_f
+        beq .si
+        dex
+        bpl -
+.no     rts
+.si     stx d_i                         ; prima il cursore se ne va, poi arriva la riga (senno' la buca)
+        lda d_curdopo,x
+        beq +
+        jsr d_cursore
++       ldx d_i
+        lda d_cosa,x
+        tax
+        jmp d_metti
+
+; i colpi del drive, campionati: un valore ogni 63 cicli nel volume del SID. Durano 2 e 6 frame
+d_suono lda d_f+1
+        bne .zitto
+        ldx #7
+-       lda d_colpi,x
+        cmp d_f
+        beq .batti
+        dex
+        bpl -
+.zitto    rts
+.batti  lda #<d_camp
+        sta d_p
+        lda #>d_camp
+        sta d_p+1
+        lda #<CORTO
+        sta d_n
+        lda #>CORTO
+        sta d_n+1
+        cpx #1                          ; il secondo e' quello lungo, col ronzio
+        bne +
+        lda #<(d_camp+CORTO)
+        sta d_p
+        lda #>(d_camp+CORTO)
+        sta d_p+1
+        lda #<LUNGO
+        sta d_n
+        lda #>LUNGO
+        sta d_n+1
++       lda #$7f                        ; il passo lo da' il timer A della CIA2, 63 cicli: seguendo il raster
+        sta $dd0d                       ; a ogni badline si perdeva un campione e il colpo usciva lento e sporco
+        lda #62
+        sta $dd04
+        ldy #0
+        sty $dd05
+        lda #$11
+        sta $dd0e
+        lda $dd0d
+.campione
+-       lda $dd0d
+        lsr
+        bcc -
+        lda (d_p),y
+        sta $d418
+        inc d_p
+        bne +
+        inc d_p+1
++       lda d_n
+        bne +
+        dec d_n+1
++       dec d_n
+        lda d_n
+        ora d_n+1
+        bne .campione
+        sty $dd0e
+        lda #8
+        sta $d418
+        rts
+
+d_tinte !byte 7,2,4,3,13,0,1,6,8,9,7,2,0,13,4,3
+d_seme  !byte $a7
+d_y     !byte 0
+d_cur   !byte 3
+d_i     !byte 0
+; quando (frame), quale riga di testo compare, dove va il cursore (0 = fermo)
+d_quando !byte 40,42,70,75,80,84,88,90
+d_cosa   !byte 3,4,6,8,10,12,14,15
+d_curdopo !byte 5,0,0,0,0,0,0,16
+d_quante = 8
+d_colpi !byte 100,104,119,129,139,149,160,170
+d_slo   !for .i,0,24 { !byte <(d_scr+.i*40) }
+d_shi   !for .i,0,24 { !byte >(d_scr+.i*40) }

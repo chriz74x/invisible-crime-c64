@@ -1,0 +1,119 @@
+; musica: pezzi nella zona $0000-$0fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $0ed0
+
+zm_boot
+    jsr zm_init                         ; $0ed0  20 2d 0f
+    lda #$00                            ; $0ed3  a9 00
+    ldx #$65                            ; $0ed5  a2 65
+    rts                                 ; $0ed7  60
+
+* = $0f2d
+
+zm_init
+    lda #$00                            ; $0f2d  a9 00
+    ldx #$4b                            ; $0f2f  a2 4b
+L_0f31
+    sta $7902,x                         ; $0f31  9d 02 79
+    dex                                 ; $0f34  ca
+    bpl L_0f31                          ; $0f35  10 fa
+    ldx #$06                            ; $0f37  a2 06
+L_0f39
+    sta $e8a0,x                         ; $0f39  9d a0 e8
+    dex                                 ; $0f3c  ca
+    bpl L_0f39                          ; $0f3d  10 fa
+    ldx #$05                            ; $0f3f  a2 05
+L_0f41
+    sta $794e,x                         ; $0f41  9d 4e 79
+    dex                                 ; $0f44  ca
+    bpl L_0f41                          ; $0f45  10 fa
+    jmp L_0f90                          ; $0f47  4c 90 0f
+zm_call
+    cld                                 ; $0f4a  d8
+    lda $1a                             ; $0f4b  a5 1a
+L_0f4d
+    beq L_0f78                          ; $0f4d  f0 29
+    inc $1b                             ; $0f4f  e6 1b
+    rts                                 ; $0f51  60
+    inc $1a                             ; $0f52  e6 1a
+    lda $01                             ; $0f54  a5 01
+    pha                                 ; $0f56  48
+    lda #$35                            ; $0f57  a9 35
+    sta $01                             ; $0f59  85 01
+L_0f5b
+    jsr zm_play                         ; $0f5b  20 fd 89
+    lda $1b                             ; $0f5e  a5 1b
+    beq L_0f67                          ; $0f60  f0 05
+    dec $1b                             ; $0f62  c6 1b
+    jmp L_0f5b                          ; $0f64  4c 5b 0f
+L_0f67
+    dec $1a                             ; $0f67  c6 1a
+    lda $1b                             ; $0f69  a5 1b
+    beq L_0f74                          ; $0f6b  f0 07
+    inc $1a                             ; $0f6d  e6 1a  (mai eseguito)
+    dec $1b                             ; $0f6f  c6 1b  (mai eseguito)
+    jmp L_0f5b                          ; $0f71  4c 5b 0f  (mai eseguito)
+L_0f74
+    pla                                 ; $0f74  68
+    sta $01                             ; $0f75  85 01
+    rts                                 ; $0f77  60
+L_0f78
+    inc $1a                             ; $0f78  e6 1a
+    lda $01                             ; $0f7a  a5 01
+    pha                                 ; $0f7c  48
+    lda #$35                            ; $0f7d  a9 35
+    sta $01                             ; $0f7f  85 01
+    txa                                 ; $0f81  8a
+    pha                                 ; $0f82  48
+    jsr L_1892                          ; $0f83  20 92 18
+    lda #$03                            ; $0f86  a9 03
+    sta L_0f4d+1                        ; $0f88  8d 4e 0f
+    pla                                 ; $0f8b  68
+    tax                                 ; $0f8c  aa
+    jmp L_0f5b                          ; $0f8d  4c 5b 0f
+L_0f90
+    lda #$00                            ; $0f90  a9 00
+    sta $1a                             ; $0f92  85 1a
+    sta $1b                             ; $0f94  85 1b
+    jmp L_0e42                          ; $0f96  4c 42 0e
+L_0f99
+    lda $7954,x                         ; $0f99  bd 54 79
+    sta $fb                             ; $0f9c  85 fb
+    lda ptrv,x                          ; $0f9e  bd 57 79
+    sta $fc                             ; $0fa1  85 fc
+    ldy $794e,x                         ; $0fa3  bc 4e 79
+    lda ($fb),y                         ; $0fa6  b1 fb
+    ldy #$01                            ; $0fa8  a0 01
+    sty $fc                             ; $0faa  84 fc
+    asl                                 ; $0fac  0a
+    rol $fc                             ; $0fad  26 fc
+    asl                                 ; $0faf  0a
+    rol $fc                             ; $0fb0  26 fc
+    sta $fb                             ; $0fb2  85 fb
+    ldy $7951,x                         ; $0fb4  bc 51 79
+    lda ($fb),y                         ; $0fb7  b1 fb
+    cmp #$ff                            ; $0fb9  c9 ff
+    bne L_0fc8                          ; $0fbb  d0 0b
+    lda #$00                            ; $0fbd  a9 00
+    sta $794e,x                         ; $0fbf  9d 4e 79
+    sta $7951,x                         ; $0fc2  9d 51 79
+    jmp L_0f99                          ; $0fc5  4c 99 0f
+L_0fc8
+    ldy #$13                            ; $0fc8  a0 13
+    sty $fc                             ; $0fca  84 fc
+    asl                                 ; $0fcc  0a
+    rol $fc                             ; $0fcd  26 fc
+    asl                                 ; $0fcf  0a
+    rol $fc                             ; $0fd0  26 fc
+    clc                                 ; $0fd2  18
+    adc #$40                            ; $0fd3  69 40
+    sta $fb                             ; $0fd5  85 fb
+    bcc L_0fdb                          ; $0fd7  90 02
+    inc $fc                             ; $0fd9  e6 fc
+L_0fdb
+    ldy #$00                            ; $0fdb  a0 00
+    lda ($fb),y                         ; $0fdd  b1 fb
+    rts                                 ; $0fdf  60
+    !byte $c8,$4d,$e8,$e8,$e8,$c8,$c0,$10,$d0,$f2,$60,$00,$12,$21,$12,$21 ; $0fe0
+    !byte $30,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0ff0

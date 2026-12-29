@@ -1,0 +1,88 @@
+; renderer: pezzi nella zona $8000-$8fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $827f
+
+flow_L827F
+    jsr engine_scroller_sequence_L8243  ; $827f  20 43 82
+    lda CommandArgument                 ; $8282  ad 60 83
+    sta ScrollMode                      ; $8285  8d 4a 83
+    lda #$02                            ; $8288  a9 02
+    sta LastCommand                     ; $828a  8d 5f 83
+    lda #$03                            ; $828d  a9 03
+    jmp engine_scroller_sequence_L8251  ; $828f  4c 51 82
+flow_L8292
+    lda #$01                            ; $8292  a9 01
+    sta WaitFor90                       ; $8294  8d 54 83
+    lda #$00                            ; $8297  a9 00
+    sta CommandArgument                 ; $8299  8d 60 83
+    sta $8361                           ; $829c  8d 61 83
+    lda #$03                            ; $829f  a9 03
+    sta LastCommand                     ; $82a1  8d 5f 83
+    lda #$01                            ; $82a4  a9 01
+    jmp engine_scroller_sequence_L8251  ; $82a6  4c 51 82
+flow_L82A9
+    jsr engine_scroller_sequence_L8243  ; $82a9  20 43 82
+    lda CommandArgument                 ; $82ac  ad 60 83
+    sta PendingWave                     ; $82af  8d 46 83
+    lda $8361                           ; $82b2  ad 61 83
+    sta $8347                           ; $82b5  8d 47 83
+    lda #$01                            ; $82b8  a9 01
+    sta PendingValid                    ; $82ba  8d 48 83
+    lda #$04                            ; $82bd  a9 04
+    sta LastCommand                     ; $82bf  8d 5f 83
+    lda #$03                            ; $82c2  a9 03
+    jmp engine_scroller_sequence_L8251  ; $82c4  4c 51 82
+flow_L82C7
+    jsr engine_scroller_sequence_L8243  ; $82c7  20 43 82
+    lda CommandArgument                 ; $82ca  ad 60 83
+    sta engine_wave_pointer_lo          ; $82cd  8d 42 83
+    lda $8361                           ; $82d0  ad 61 83
+    jsr regia_onda_hi                   ; $82d3  20 eb 28
+    lda #$05                            ; $82d6  a9 05
+    sta LastCommand                     ; $82d8  8d 5f 83
+    lda #$03                            ; $82db  a9 03
+    jmp engine_scroller_sequence_L8251  ; $82dd  4c 51 82
+
+* = $8480
+
+S2_k16
+    ldx #$00                            ; $8480  a2 00
+L_8482
+    lda #$55                            ; $8482  a9 55
+    cpx #$00                            ; $8484  e0 00
+    beq L_849a                          ; $8486  f0 12
+    bit $4c03                           ; $8488  2c 03 4c
+    bit $4c04                           ; $848b  2c 04 4c
+    bit $4c05                           ; $848e  2c 05 4c
+    bit $4e03                           ; $8491  2c 03 4e
+    bit $4e04                           ; $8494  2c 04 4e
+    bit $4e05                           ; $8497  2c 05 4e
+L_849a
+    bit $4d03                           ; $849a  2c 03 4d
+    bit $4d04                           ; $849d  2c 04 4d
+    bit $4d05                           ; $84a0  2c 05 4d
+    bit $4f03                           ; $84a3  2c 03 4f
+    bit $4f04                           ; $84a6  2c 04 4f
+    bit $4f05                           ; $84a9  2c 05 4f
+    cpx #$00                            ; $84ac  e0 00
+    beq L_84c2                          ; $84ae  f0 12
+    bit $4c39                           ; $84b0  2c 39 4c
+    bit $4c3a                           ; $84b3  2c 3a 4c
+    bit $4c3b                           ; $84b6  2c 3b 4c
+    bit $4e39                           ; $84b9  2c 39 4e
+    bit $4e3a                           ; $84bc  2c 3a 4e
+    bit $4e3b                           ; $84bf  2c 3b 4e
+L_84c2
+    bit $4d39                           ; $84c2  2c 39 4d
+    bit $4d3a                           ; $84c5  2c 3a 4d
+    bit $4d3b                           ; $84c8  2c 3b 4d
+    bit $4f39                           ; $84cb  2c 39 4f
+    bit $4f3a                           ; $84ce  2c 3a 4f
+    bit $4f3b                           ; $84d1  2c 3b 4f
+    txa                                 ; $84d4  8a
+    clc                                 ; $84d5  18
+    adc #$40                            ; $84d6  69 40
+    tax                                 ; $84d8  aa
+    bne L_8482                          ; $84d9  d0 a7
+    jmp scroll_set_pointers_L0ACA       ; $84db  4c ca 0a

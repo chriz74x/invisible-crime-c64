@@ -1,0 +1,152 @@
+; mondo: pezzi nella zona $0000-$0fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $071a
+
+masked
+    lda pval                            ; $071a  ad ff 66
+    cmp #$01                            ; $071d  c9 01
+    jsr fillblue                        ; $071f  20 3a 63
+    inx                                 ; $0722  e8
+    inx                                 ; $0723  e8
+    iny                                 ; $0724  c8
+    iny                                 ; $0725  c8
+    iny                                 ; $0726  c8
+    rts                                 ; $0727  60
+clear
+    lda #$00                            ; $0728  a9 00
+fill
+    sta $4e40,y                         ; $072a  99 40 4e
+    sta $4e41,y                         ; $072d  99 41 4e
+    sta $4ec1,y                         ; $0730  99 c1 4e
+    sta $4ec2,y                         ; $0733  99 c2 4e
+    sta $4f40,y                         ; $0736  99 40 4f
+    sta $4f41,y                         ; $0739  99 41 4f
+    sta $72c1,y                         ; $073c  99 c1 72
+    sta $72c2,y                         ; $073f  99 c2 72
+    cpx #$52                            ; $0742  e0 52
+    bne retclear                        ; $0744  d0 09
+    lda $974f                           ; $0746  ad 4f 97
+    cmp #$b4                            ; $0749  c9 b4
+    bcc retclear                        ; $074b  90 02
+    ldx #$fe                            ; $074d  a2 fe
+retclear
+    rts                                 ; $074f  60
+
+* = $0c6e
+
+schedule
+    jsr need                            ; $0c6e  20 f5 67
+    lda step+1                          ; $0c71  ad 7d b8
+    beq single                          ; $0c74  f0 06
+    sec                                 ; $0c76  38
+    sbc #$95                            ; $0c77  e9 95
+    jsr timer                           ; $0c79  20 34 f1
+single
+    lda scroll_y_top                    ; $0c7c  ad 5a 0c
+    cmp #$ba                            ; $0c7f  c9 ba
+    bcc skip                            ; $0c81  90 0f
+highy
+    lda #$00                            ; $0c83  a9 00
+!if TARGET = TARGET_REU {
+    jsr presto_y                        ; se c'e' il rombo si fa dopo la riga 104
+} else {
+    jsr puty                            ; $0c85  20 30 0d
+}
+    ldy #$3c                            ; $0c88  a0 3c
+    ldx #$3a                            ; $0c8a  a2 3a
+!if TARGET = TARGET_REU {
+    jsr presto_go2
+} else {
+    jsr go2                             ; $0c8c  20 e7 f1
+}
+    jsr turnon                          ; $0c8f  20 17 8d
+skip
+!if TARGET = TARGET_REU {
+    rts                                 ; il vettore lo mettono le stelle
+    !fill 2,$ea
+} else {
+    jmp raster_arm_original             ; $0c92  4c 00 84
+}
+mix
+    jsr baseptr                         ; $0c95  20 f5 79
+    jsr colors                          ; $0c98  20 c5 0c
+    lda #$7f                            ; $0c9b  a9 7f
+    sta vic_sprite_expand_x             ; $0c9d  8d 1d d0
+    lda #$80                            ; $0ca0  a9 80
+    sta vic_sprite_priority             ; $0ca2  8d 1b d0
+    lda #$8f                            ; $0ca5  a9 8f
+    sta vic_sprite_multicolor           ; $0ca7  8d 1c d0
+    lda #$76                            ; $0caa  a9 76
+    sta jbot+1                          ; $0cac  8d 13 f5
+    lda #$65                            ; $0caf  a9 65
+    sta jbot+2                          ; $0cb1  8d 14 f5
+    rts                                 ; $0cb4  60
+world
+    lda #$a8                            ; $0cb5  a9 a8
+    sta SPR0X                           ; $0cb7  8d 00 d0
+    sta vic_sprite2_x                   ; $0cba  8d 04 d0
+    lda #$b0                            ; $0cbd  a9 b0
+    sta SPR1X                           ; $0cbf  8d 02 d0
+    sta vic_sprite3_x                   ; $0cc2  8d 06 d0
+colors
+    lda #$01                            ; $0cc5  a9 01
+    sta vic_sprite0_color               ; $0cc7  8d 27 d0
+    sta vic_sprite1_color               ; $0cca  8d 28 d0
+    lda #$03                            ; $0ccd  a9 03
+    sta vic_sprite2_color               ; $0ccf  8d 29 d0
+    sta vic_sprite3_color               ; $0cd2  8d 2a d0
+    lda #$06                            ; $0cd5  a9 06
+    sta vic_sprite_mc1                  ; $0cd7  8d 25 d0
+    lda #$08                            ; $0cda  a9 08
+!if TARGET = TARGET_STOCK {
+    jsr rombo_arancio                   ; (sopra il rombo no: ci pensa la stella di riga 119)
+} else {
+    sta $d026                           ; $0cdc  8d 26 d0
+}
+format
+    lda #$70                            ; $0cdf  a9 70
+    sta vic_sprite_expand_x             ; $0ce1  8d 1d d0
+!if TARGET = TARGET_STOCK {
+    lda #$bc                            ; (sprite 4 e 5: rombo, in multicolor)
+} else {
+    lda #$8c                            ; $0ce4  a9 8c
+}
+    sta vic_sprite_multicolor           ; $0ce6  8d 1c d0
+priority
+!if TARGET = TARGET_STOCK {
+    lda #$bf                            ; (e dietro ai bob)
+} else {
+    lda #$8f                            ; $0ce9  a9 8f
+}
+    sta vic_sprite_priority             ; $0ceb  8d 1b d0
+    rts                                 ; $0cee  60
+    !byte $84                                                                ; $0cef
+
+* = $0d0b
+
+    lda #$00                            ; $0d0b  a9 00
+    sta irq_raster_second_L8444+1       ; $0d0d  8d 45 84
+    lda #$f4                            ; $0d10  a9 f4
+    sta irq_raster_second_L8444+2       ; $0d12  8d 46 84
+    nop                                 ; $0d15  ea
+    nop                                 ; $0d16  ea
+
+* = $0d27
+
+popped
+    pla                                 ; $0d27  68
+    tay                                 ; $0d28  a8
+    pla                                 ; $0d29  68
+    tax                                 ; $0d2a  aa
+    jmp exit                            ; $0d2b  4c 8d b8
+lowy
+    lda #$ba                            ; $0d2e  a9 ba
+puty
+    sta SPR0Y                           ; $0d30  8d 01 d0
+    sta vic_sprite1_y                   ; $0d33  8d 03 d0
+    sta vic_sprite2_y                   ; $0d36  8d 05 d0
+    sta vic_sprite3_y                   ; $0d39  8d 07 d0
+    rts                                 ; $0d3c  60
+    !byte $00,$00,$00,$00,$00,$12,$12,$12,$13,$14,$15,$12,$12,$0e,$8d,$12 ; $0d3d
+    !byte $d0,$4c,$00,$84                                              ; $0d4d

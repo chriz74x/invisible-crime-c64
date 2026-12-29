@@ -1,0 +1,42 @@
+; fascia: pezzi nella zona $0000-$0fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $0e8c
+
+sk0
+    clc                                 ; $0e8c  18  (mai eseguito)
+sk1
+    adc $7906                           ; $0e8d  6d 06 79  (mai eseguito)
+sk4
+    bcc L_0e94                          ; $0e90  90 02  (mai eseguito)
+    lda #$ff                            ; $0e92  a9 ff  (mai eseguito)
+L_0e94
+    jmp L_0ea5                          ; $0e94  4c a5 0e  (mai eseguito)
+L_0e97
+    clc                                 ; $0e97  18  (mai eseguito)
+    adc $7906                           ; $0e98  6d 06 79  (mai eseguito)
+    bcc L_0ea2                          ; $0e9b  90 05  (mai eseguito)
+    cmp mrowlo                          ; $0e9d  cd 08 79  (mai eseguito)
+    bcs L_0ea5                          ; $0ea0  b0 03  (mai eseguito)
+L_0ea2
+    lda mrowlo                          ; $0ea2  ad 08 79  (mai eseguito)
+L_0ea5
+    sta $7906                           ; $0ea5  8d 06 79  (mai eseguito)
+L_0ea8
+    lda $7906                           ; $0ea8  ad 06 79  (mai eseguito)
+    sta $d416                           ; $0eab  8d 16 d4  (mai eseguito)
+    lda #$00                            ; $0eae  a9 00  (mai eseguito)
+    sta $d415                           ; $0eb0  8d 15 d4  (mai eseguito)
+    lda $7909                           ; $0eb3  ad 09 79  (mai eseguito)
+    ora $790b                           ; $0eb6  0d 0b 79  (mai eseguito)
+    sta $d417                           ; $0eb9  8d 17 d4  (mai eseguito)
+    lda $790a                           ; $0ebc  ad 0a 79  (mai eseguito)
+    ora #$0f                            ; $0ebf  09 0f  (mai eseguito)
+    sta $d418                           ; $0ec1  8d 18 d4  (mai eseguito)
+    rts                                 ; $0ec4  60  (mai eseguito)
+L_0ec5
+    lda #$00                            ; $0ec5  a9 00
+    sta $d417                           ; $0ec7  8d 17 d4
+    lda #$0f                            ; $0eca  a9 0f
+    sta $d418                           ; $0ecc  8d 18 d4
+    rts                                 ; $0ecf  60

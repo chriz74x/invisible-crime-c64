@@ -1,0 +1,186 @@
+; Percentuale e barra del caricamento della d64. Sta a $d400, nella RAM sotto l'I/O: si chiama con $01 = $34.
+;  $d400: X = file di Krill (0-11), si mostra la percentuale della tabella (tra un file e l'altro, chiamata da $03b3)
+;  $d403: A = percentuale 0-100 (dall'interrupt del caricamento lento, in ic_d64.a)
+!source "build/caricamento_d64.inc"
+* = $d400
+        jmp c_file
+c_disegna                               ; X resta com'era: il caricatore la usa subito dopo
+        stx c_x
+        sta c_pc
+        lsr                             ; barra in mezze celle da 2 pixel: 128 = piena. pc*1,28
+        lsr
+        sta c_w
+        lda c_pc
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc c_w
+        adc c_pc
+        sta c_w
+        lda c_pc                        ; cifre
+        ldx #CAR_CIFRA0
+        cmp #100
+        bcc +
+        sbc #100
+        inx
++       stx CAR_PC
+        ldx #CAR_CIFRA0
+-       cmp #10
+        bcc +
+        sbc #10
+        inx
+        bne -
++       stx CAR_PC+1
+        clc
+        adc #CAR_CIFRA0
+        sta CAR_PC+2
+        ldx #0                          ; celle della barra
+        lda c_w
+-       cmp #4
+        bcc +
+        sbc #4
+        tay
+        lda #CAR_PIENO
+        sta CAR_BAR,x
+        tya
+        inx
+        cpx #CAR_NBAR
+        bne -
+        ldx c_x
+        rts
++       tay
+        lda c_parti,y
+-       sta CAR_BAR,x
+        lda #CAR_VUOTO
+        inx
+        cpx #CAR_NBAR
+        bcc -
+        ldx c_x
+        rts
+c_parti !byte CAR_VUOTO, CAR_PARTE1, CAR_PARTE2, CAR_PARTE3
+; prima del file X di Krill: 75% piu' i byte gia' caricati (D0-D8 5689, D9 8183, D10 1024)
+c_krill !byte 75, 77, 80, 82, 84, 87, 89, 92, 94, 96, 99, 100
+c_file  cpx #8                          ; mancano D8, D9 e D10, ~4 s su ~17: comincia il verde
+        bne +
+        ldy #0
+-       lda c_verde_qui,y
+        sta $0400,y
+        lda c_verde_qui+$100,y
+        sta $0500,y
+        iny
+        bne -
+        jsr v_inizia
++       cpx #10                         ; D10 va a $0400-$07ff: prima si spegne
+        bne +
+        jsr v_finisce
++       lda c_krill,x
+        jmp c_disegna
+; Il verde: gira da $0400 (D10 ci arriva per ultimo), perche' deve accendere l'I/O e qui sotto c'e' la RAM sotto l'I/O.
+c_verde_qui
+!pseudopc $0400 {
+v_inizia                                ; chiamata con $01 = $34 e interrupt spenti
+        lda #$35
+        sta $01
+        lda #$d8
+        sta v_p+2
+        sta v_q+2
+        ldy #0
+v_giro
+v_p     lda $d800,y                     ; il blu diventa verde, rosso e arancio restano
+        and #15
+        cmp #6
+        bne +
+        lda #5
+v_q     sta $d800,y
++       iny
+        bne v_giro
+        inc v_p+2
+        inc v_q+2
+        lda v_p+2
+        cmp #$dc
+        bne v_giro
+        lda #5
+        sta $d020
+        lda #50
+        sta v_y
+        sta $d012
+        lda $d011
+        and #$7f
+        sta $d011
+        lda #<v_irq
+        sta $0314
+        lda #>v_irq
+        sta $0315
+        lda #1
+        sta $d019
+        sta $d01a
+        lda #$34
+        sta $01
+        rts
+v_finisce
+        lda #$35
+        sta $01
+        lda #0
+        sta $d01a
+        lda #1
+        sta $d019
+        sta $d021                       ; testo bianco: si legge il 100%
+        lda #$31
+        sta $0314
+        lda #$ea
+        sta $0315
+        lda #$34
+        sta $01
+        rts
+v_irq   lda $d019                       ; dal KERNAL: c'e' anche l'interrupt del timer
+        bpl +
+        and #1
+        beq +
+        sta $d019
+        lda $d011
+        bmi v_bianco
+        lda $d012
+        cmp #194
+        bcs v_bianco
+        lda v_y
+        cmp #198                        ; firma bianca sotto la barra
+        bcc v_colore
+v_bianco lda #1
+        sta $d021
+        jmp v_riparti
+v_colore jsr v_caso                      ; da qui in giu' un colore nuovo per il testo, poi la riga della prossima fascia
+        and #15
+        tax
+        lda v_tinte,x
+        sta $d021
+        jsr v_caso
+        and #31
+        clc
+        adc #5
+        adc v_y
+        bcs ++
+        cmp #198
+        bcc +++
+++      lda #198
+        bne +++
+v_riparti lda #50
++++     sta v_y
+        sta $d012
+        jmp $ea81
++       jmp $ea31
+v_caso  lda v_seme
+        asl
+        bcc +
+        eor #$1d
++       sta v_seme
+        rts
+v_tinte !byte 7,2,4,3,13,0,1,6,8,9,7,2,0,13,4,3
+v_seme  !byte $a7
+v_y     !byte 50
+}
+c_pc    !byte 0                         ; niente pagina zero: la usa Krill
+c_w     !byte 0
+c_x     !byte 0

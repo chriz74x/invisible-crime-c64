@@ -1,0 +1,78 @@
+!zone righe_reu
+; Le righe del testo dello scroller (due da 40, a $d400 sotto l'I/O) spostate col DMA: dal C64 alla REU e indietro.
+; I registri si preparano con l'I/O acceso; il trasferimento parte scrivendo in $ff00, con la RAM al suo posto.
+FILA_REU = $11f000                      ; fra la musica e l'indice del riflesso
+* = $3a00
+reu_fila_sx                             ; $f6 = $f6 + 1
+        ldx qval
+        jsr rowptr
+        ldx #0
+        stx spend
+        lda $f6
+        ora #1
+        sta $f8
+        lda $f7
+        sta $f9
+        lda #79
+        bne +
+reu_fila                                ; 80 byte da ($f8) a ($f6)
+        lda #80
++       sta .n+1
+        lda $01
+        pha
+        lda #$35
+        sta $01
+!for .i,2,7 {
+        lda $df00+.i
+        pha
+}
+        lda rombo_banco
+        pha
+        lda #FILA_REU>>16&$f8
+        sta rombo_banco
+        lda $f8
+        ldy $f9
+        jsr .prepara
+        lda #$a0                        ; C64 -> REU, al tocco di $ff00
+        jsr .via
+        lda $f6
+        ldy $f7
+        jsr .prepara
+        lda #$a1                        ; REU -> C64
+        jsr .via
+        pla
+        sta rombo_banco
+!for .i,7,2 {
+        pla
+!if .i = 6 {
+        and #7
+        ora rombo_banco
+}
+        sta $df00+.i
+}
+        pla
+        sta $01
+        rts
+.prepara
+        sta $df02
+        sty $df03
+        lda #<FILA_REU
+        sta $df04
+        lda #>FILA_REU
+        sta $df05
+        lda #FILA_REU>>16
+        sta $df06
+.n      lda #80
+        sta $df07
+        lda #0
+        sta $df08
+        rts
+.via    sta $df01
+        lda #$34
+        sta $01
+        lda $ff00
+        sta $ff00
+        lda #$35
+        sta $01
+        rts
+!if * > $3b00 { !error "righe: ", * }

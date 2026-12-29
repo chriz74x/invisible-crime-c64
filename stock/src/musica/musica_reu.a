@@ -1,0 +1,107 @@
+!zone musica_reu
+; ============================================================================================
+; MUSICA GIA' SUONATA (solo versione REU): un record da 24 byte per chiamata, preparato da strumenti/musica_pronta.py.
+; Scrive nel SID gli stessi valori del player, nello stesso ordine. Alla fine del brano torna a MUSICA_GIRO.
+; Gira a interrupt aperti: il DMA va a pezzi da 4 per non far perdere la riga alla fascia, e un interrupt che usa la REU
+; rimette il banco con rombo_banco (oltre il banco 7 i bit alti di $df06 non si leggono).
+; Il vecchio player resta nell'immagine (serve alla versione stock), ma qui non gira: questo codice sta sopra le sue tabelle.
+; ============================================================================================
+* = $1403
+musica_reu
+!for .i,2,8 {
+        lda $df00+.i
+        pha
+}
+        lda rombo_banco
+        pha
+        lda #$10
+        sta rombo_banco
+mus_lo  lda #<MUSICA_REU
+        sta $df04
+mus_hi  lda #>MUSICA_REU
+        sta $df05
+mus_ba  lda #MUSICA_REU>>16
+        sta $df06
+        lda #<mus_buf
+        sta $df02
+        lda #>mus_buf
+        sta $df03
+        ldx #0
+        stx $df08
+        ldx #4
+        lda #$91
+!for .i,1,6 {
+        stx $df07
+        sta $df01
+        nop
+}
+        pla                             ; prima la variabile e poi il registro: un interrupt in mezzo non fa danni
+        sta rombo_banco
+!for .i,8,2 {
+        pla
+!if .i = 6 {
+        and #7
+        ora rombo_banco
+}
+        sta $df00+.i
+}
+        clc
+        lda mus_lo+1
+        adc #24
+        sta mus_lo+1
+        bcc +
+        inc mus_hi+1
+        bne +
+        inc mus_ba+1
++       cmp #<MUSICA_FINE
+        bne +
+        lda mus_hi+1
+        cmp #>MUSICA_FINE
+        bne +
+        lda mus_ba+1
+        cmp #MUSICA_FINE>>16
+        bne +
+        lda #<MUSICA_GIRO
+        sta mus_lo+1
+        lda #>MUSICA_GIRO
+        sta mus_hi+1
+        lda #MUSICA_GIRO>>16
+        sta mus_ba+1
++       jmp mus_voci
+mus_buf !fill 24,0
+!if * > $14fc { !error "musica: oltre $14fc ", * }
+
+* = $fd10
+mus_voci
+!for .v,0,2 {
+!for .r,0,3 {
+        lda mus_buf+.v*7+.r
+        sta $d400+.v*7+.r
+}
+        lda mus_buf+21
+        and #1<<.v
+        beq +
+        lda mus_buf+.v*7+5              ; attacco secco: prima il rilascio a zero, poi la nota
+        and #$f0
+        sta $d405+.v*7
+        lda mus_buf+.v*7+4
+        sta $d404+.v*7
+        lda mus_buf+.v*7+5
+        sta $d405+.v*7
+        jmp ++
++       lda mus_buf+.v*7+5
+        sta $d405+.v*7
+        lda mus_buf+.v*7+4
+        sta $d404+.v*7
+++      lda mus_buf+.v*7+6
+        sta $d406+.v*7
+}
+        lda #0
+        sta $d417
+        lda #$0f
+        sta $d418
+        rts
+!if * > $fe1c { !error "musica: oltre $fe1c ", * }
+
+* = $89fd
+zm_play jmp musica_reu

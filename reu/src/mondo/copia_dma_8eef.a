@@ -1,0 +1,41 @@
+; Versione REU, parte 2: trasferimento. A = riga, X = banco REU, Y = 0/4 (meta').
+; Salva i registri della REU: il caricatore puo' essere a meta' di un trasferimento.
+; Tutto srotolato: gira nell'interrupt del frame, e se quello finisce tardi saltano le stelle.
+dma_xfer
+    jmp dma_xfer_srotolato
+    !fill $8f87-*,$ea
+!macro dma_xfer_corpo {
+!for .i, 1, 7 {
+    lda $df01+.i
+    pha
+}
+-   lda $fffe                   ; la seconda fila del logo (riga 270) non deve trovare la CPU ferma
+    cmp #<logo_due
+    beq -
+    lda dma_riga
+    sta $df05
+    stx $df06
+    ldx #0
+    stx $df04
+    stx $df08
+    stx $df0a
+    ldx #$91                    ; REU -> C64, subito
+!for .i, 0, 3 {
+    lda dma_dlo+.i,y
+    sta $df02
+    lda dma_dhi+.i,y
+    sta $df03
+    lda #64                     ; 64 byte in un colpo: si e' lontano da fascia e mondo
+    sta $df07
+    stx $df01
+}
+!for .i, 7, 1 {
+    pla
+!if .i = 5 {                    ; oltre 512 KB i bit alti del banco si leggono sempre a 1
+    and #7
+    ora rombo_banco             ; diverso da 0 se ha interrotto chi usa i banchi oltre il 7
+}
+    sta $df01+.i
+}
+    rts
+}

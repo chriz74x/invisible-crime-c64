@@ -1,0 +1,4 @@
+; renderer: pezzi nella zona $a000-$afff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $af60

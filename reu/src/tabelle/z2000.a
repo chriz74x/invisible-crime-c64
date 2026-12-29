@@ -1,0 +1,9 @@
+; tabelle: pezzi nella zona $2000-$2fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $268e
+    !binary "dati/grezzi/img_268e_280f.bin",2,0
+* = $2711
+    !binary "dati/grezzi/img_268e_280f.bin",255,131
+
+* = $29fd

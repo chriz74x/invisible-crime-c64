@@ -1,0 +1,89 @@
+; regia: pezzi nella zona $b000-$bfff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $b454
+
+engine_snapshot_wave
+    lda engine_wave_pointer_lo          ; $b454  ad 42 83
+    sta wave_snapshot_ptr_lo            ; $b457  8d f9 48
+    lda engine_wave_pointer_hi          ; $b45a  ad 43 83
+    sta wave_snapshot_ptr_hi            ; $b45d  8d fa 48
+    jmp engine_snapshot_wave_LB47D      ; $b460  4c 7d b4
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $b463
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00          ; $b473
+engine_snapshot_wave_LB47D
+    lda wave_phase_next                 ; $b47d  ad fb 48
+    sta wave_phase_snapshot             ; $b480  8d fc 48
+    clc                                 ; $b483  18
+    adc #$02                            ; $b484  69 02
+    sta wave_phase_next                 ; $b486  8d fb 48
+    jmp engine_mode_setup               ; $b489  4c fb 80
+    !byte $d0,$03,$ee,$76,$b6,$60,$8d,$97,$b6,$ee,$72,$b6,$4c,$ad,$b4,$00 ; $b48c
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $b49c
+    !byte $00                                                                ; $b4ac
+
+* = $b4b8
+
+NewGlyphFontHigh
+    ora #$58                            ; $b4b8  09 58
+    sta merge_new_ptr_hi                ; $b4ba  85 e3
+    ldx merge_old_glyph                 ; $b4bc  ae 96 b6
+    lda charset_offset_lo,x             ; $b4bf  bd 00 ba
+    sta merge_old_ptr                   ; $b4c2  85 e4
+    lda charset_offset_hi,x             ; $b4c4  bd 00 bb
+OldGlyphFontHigh
+    ora #$58                            ; $b4c7  09 58
+    sta merge_old_ptr_hi                ; $b4c9  85 e5
+    jmp bob_merge_entry                 ; $b4cb  4c 01 3d
+    !byte $bd,$00,$ba,$85,$e6,$bd,$00,$bb,$09,$58          ; $b4ce
+loadone
+    stx w1_83a9                         ; $b4d8  8e a9 83
+    sty w2_83aa                         ; $b4db  8c aa 83
+L_b4de
+    ldx w1_83a9                         ; $b4de  ae a9 83
+    ldy w2_83aa                         ; $b4e1  ac aa 83
+    jsr $0200                           ; $b4e4  20 00 02
+    bcc L_b4ef                          ; $b4e7  90 06
+    inc kerr                            ; $b4e9  ee ab 83  (mai eseguito)
+    jmp L_b4de                          ; $b4ec  4c de b4  (mai eseguito)
+L_b4ef
+    lda #$e6                            ; $b4ef  a9 e6
+    sta getb+1                          ; $b4f1  8d 21 b5
+    lda #$02                            ; $b4f4  a9 02
+    sta getb+2                          ; $b4f6  8d 22 b5
+crec
+    jsr getb                            ; $b4f9  20 20 b5
+    sta cwr+1                           ; $b4fc  8d 10 b5
+    jsr getb                            ; $b4ff  20 20 b5
+    jsr scena_controlla_6a                          ; $b502  20 00 fa
+    jsr getb                            ; $b505  20 20 b5
+    jmp scena_fine_record                          ; $b508  4c 0d fa
+    !byte $ea                                                                ; $b50b
+L_b50c
+    jsr getb                            ; $b50c  20 20 b5
+cwr
+    sta OPERANDO                   ; $b50f  8d ff ff
+    inc cwr+1                           ; $b512  ee 10 b5
+    bne L_b51a                          ; $b515  d0 03
+    inc cwr+2                           ; $b517  ee 11 b5
+L_b51a
+    dex                                 ; $b51a  ca
+    bne L_b50c                          ; $b51b  d0 ef
+    jmp crec                            ; $b51d  4c f9 b4
+getb
+    lda OPERANDO                   ; $b520  ad ff ff
+    bit tocache                         ; $b523  2c e0 07
+    bpl L_b52b                          ; $b526  10 03
+    jsr L_07ca                          ; $b528  20 ca 07  (mai eseguito)
+L_b52b
+    inc getb+1                          ; $b52b  ee 21 b5
+    bne engine_override_restore_LB533   ; $b52e  d0 03
+    inc getb+2                          ; $b530  ee 22 b5
+engine_override_restore_LB533
+    rts                                 ; $b533  60
+    !byte $00,$00,$00,$c8,$b3,$e2,$bd,$00,$b9,$31,$e4,$11,$e2,$4c,$20,$c2 ; $b534
+atlante_forma
+    jmp bob_prepare_dictionary          ; $b544  4c 7a af
+L_b547
+    jmp L_245d                          ; $b547  4c 5d 24
+    !byte $cd,$42,$b6,$d0,$01,$60                                  ; $b54a

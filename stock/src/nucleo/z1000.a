@@ -1,0 +1,43 @@
+; nucleo: pezzi nella zona $1000-$1fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $15c3
+
+yield
+    lda vic_ctrl1                       ; $15c3  ad 11 d0
+    bmi kno                             ; $15c6  30 16
+    lda vic_raster                      ; $15c8  ad 12 d0
+    cmp #$08                            ; $15cb  c9 08
+    bcc kno                             ; $15cd  90 0f
+    cmp #$f6                            ; $15cf  c9 f6
+    bcs kno                             ; $15d1  b0 0b
+    jmp L_7e00                          ; $15d3  4c 00 7e
+    !byte $ea                                                                ; $15d6
+L_15d7
+    ldx loadsp                          ; $15d7  ae a7 83
+    txs                                 ; $15da  9a
+    jmp origx                           ; $15db  4c ee 15
+kno
+    jmp main_wait_loop                        ; $15de  4c 5c 08
+irqexit
+    tsx                                 ; $15e1  ba
+    cpx #$c0                            ; $15e2  e0 c0
+    bcc toMain                          ; $15e4  90 0e
+L_15e6
+    lda CRPEND                          ; $15e6  ad fe 14  (mai eseguito)
+    beq origx                           ; $15e9  f0 03  (mai eseguito)
+    jsr L_777b                          ; $15eb  20 7b 77  (mai eseguito)
+origx
+    pla                                 ; $15ee  68
+    tay                                 ; $15ef  a8
+    pla                                 ; $15f0  68
+    tax                                 ; $15f1  aa
+    pla                                 ; $15f2  68
+    rti                                 ; $15f3  40
+toMain
+    stx loadsp                          ; $15f4  8e a7 83
+    ldx mainsp                          ; $15f7  ae a6 83
+    txs                                 ; $15fa  9a
+    cli                                 ; $15fb  58
+    jmp main_wait_loop                        ; $15fc  4c 5c 08
+    !byte $00                                                                ; $15ff

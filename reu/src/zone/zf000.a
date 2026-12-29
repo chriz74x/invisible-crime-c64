@@ -1,0 +1,97 @@
+; zone: pezzi nella zona $f000-$ffff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $f000
+
+
+L_f000
+    lda #$1b                            ; $f000  a9 1b
+    sta vic_ctrl1                       ; $f002  8d 11 d0
+    jmp tail                            ; $f005  4c 1f f5
+
+* = $f174
+
+    lda bob_publish_count_lo            ; $f174  ad 77 b6
+    cmp zrk1                            ; $f177  cd 6d 67
+
+* = $f17c
+
+    lda yval                            ; $f17c  ad fe 66
+    cmp zrk2                            ; $f17f  cd 6e 67
+
+* = $f184
+
+    lda origmode                        ; $f184  ad 13 65
+    cmp zrk3                            ; $f187  cd 6f 67
+
+* = $f18c
+
+    dex                                 ; $f18c  ca
+    cpx #$04                            ; $f18d  e0 04
+
+* = $f191
+
+    lda $795e                           ; $f191  ad 5e 79
+    adc #$13                            ; $f194  69 13
+    and #$07                            ; $f196  29 07
+    ora #$18                            ; $f198  09 18
+    sta vval+1                          ; $f19a  8d 0e f5
+    lda #$00                            ; $f19d  a9 00
+    sta jbot+1                          ; $f19f  8d 13 f5
+    lda #>($6a00 + SPOST_6A)          ; $f1a2  a9 6a  (byte alto di zbotrc)
+    sta jbot+2                          ; $f1a4  8d 14 f5
+
+* = $f403
+
+    clc                                 ; $f403  18
+    adc #$03                            ; $f404  69 03
+    sta $795e                           ; $f406  8d 5e 79
+    sec                                 ; $f409  38
+    sbc #$03                            ; $f40a  e9 03
+    sta L_f47b+1                        ; $f40c  8d 7c f4
+    clc                                 ; $f40f  18
+    adc #$10                            ; $f410  69 10
+    sta L_f4c4+1                        ; $f412  8d c5 f4
+    lda $795e                           ; $f415  ad 5e 79
+    and #$07                            ; $f418  29 07
+    ora #$18                            ; $f41a  09 18
+    sta vband+1                         ; $f41c  8d b8 f4
+    lda $795e                           ; $f41f  ad 5e 79
+    clc                                 ; $f422  18
+    adc #$0f                            ; $f423  69 0f
+    and #$07                            ; $f425  29 07
+    pha                                 ; $f427  48
+    ora #$78                            ; $f428  09 78
+    sta vcr1+1                          ; $f42a  8d dc f4
+    pla                                 ; $f42d  68
+    ora #$18                            ; $f42e  09 18
+    sta vval+1                          ; $f430  8d 0e f5
+    lda $795e                           ; $f433  ad 5e 79
+    clc                                 ; $f436  18
+    adc #$10                            ; $f437  69 10
+    and #$07                            ; $f439  29 07
+    pha                                 ; $f43b  48
+    ora #$78                            ; $f43c  09 78
+    sta L_f4f9+1                        ; $f43e  8d fa f4
+    pla                                 ; $f441  68
+    ldx pval                            ; $f442  ae ff 66
+    cpx #$05                            ; $f445  e0 05
+    bcc onecr                           ; $f447  90 05
+    ora #$18                            ; $f449  09 18
+    sta vval+1                          ; $f44b  8d 0e f5
+
+* = $f556
+
+L_f556
+!if TARGET = TARGET_REU {
+    jmp logo_bassa
+    !fill 15,$ea
+} else {
+    lda vic_raster                      ; $f556  ad 12 d0
+    cmp #$f9                            ; $f559  c9 f9
+    bcc L_f568                          ; $f55b  90 0b
+    lda #$01                            ; $f55d  a9 01
+    sta vic_irq_status                  ; $f55f  8d 19 d0
+    jsr raster_restore_frame_irq        ; $f562  20 51 0d
+    jmp L_0926                          ; $f565  4c 26 09
+}

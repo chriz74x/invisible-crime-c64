@@ -1,0 +1,69 @@
+!zone bob_inizio
+; ============================================================================================
+; Una volta sola, all'avvio: registri video della scena e due buffer puliti
+; ============================================================================================
+* = $2690
+bob_inizio
+        cld
+        lda #$00
+        sta buffer_visible
+        sta buffer_ready_index
+        sta buffer_ready
+        sta bob_publish_count_lo
+        sta bob_publish_count_hi
+        sta vic_border_color
+        sta vic_background_color
+        sta vic_sprite_enable
+        lda #$01
+        sta buffer_work
+        lda #$02
+        sta $dd00                       ; banco $4000
+!if TARGET = TARGET_REU {
+        lda #$1b
+} else {
+        lda #$0b                        ; d64: schermo spento, lo accende avvio_conta (logo_d64.a)
+}
+        sta vic_ctrl1
+        lda #$d8
+        sta $d016
+        lda #$04                        ; schermo $4000, caratteri $5000
+        sta $d018
+        lda #$0b
+        sta $d022
+        lda #$02
+        sta $d023
+!if TARGET = TARGET_REU {
+        lda #$09                        ; multicolor, terzo colore bianco
+} else {
+        lda #$0a                        ; d64: multicolor, terzo colore gia' rosso. La regia poi riempie la RAM colore con $0a
+}                                       ; un pezzo per frame (fillloop), e col bianco si vedeva il passaggio
+        ldx #$00
+-       sta $d800,x
+        sta $d900,x
+        sta $da00,x
+        sta $db00,x
+        inx
+        bne -
+        lda #$00
+        ldy #$50
+-       sty .pag+2
+.pag    sta $5000,x
+        inx
+        bne .pag
+        iny
+        cpy #$60
+        bne -
+        ldx #$fa                        ; 1000 byte per schermo, non i puntatori degli sprite
+-       sta $3fff,x
+        sta $40f9,x
+        sta $41f3,x
+        sta $42ed,x
+        sta $43ff,x
+        sta $44f9,x
+        sta $45f3,x
+        sta $46ed,x
+        dex
+        bne -
+!if TARGET = TARGET_REU { jsr logo_inizio }
+        rts
+!if * > $2810 { !error "inizio: oltre $2810 ", * }

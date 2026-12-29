@@ -1,0 +1,6 @@
+; tabelle: pezzi nella zona $5000-$5fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $5000
+
+    !binary "dati/grezzi/img_5000_5fff.bin"    ; $5000-$5fff, 4096 byte

@@ -1,0 +1,55 @@
+; stelle: pezzi nella zona $0000-$0fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $0d82
+
+star_irq7
+    pha                                 ; $0d82  48
+    lda #$78                            ; $0d83  a9 78
+    sec                                 ; $0d85  38
+    sbc star_phase_8px                  ; $0d86  ed 06 7f
+    bcs star_irq7_L0D8D                 ; $0d89  b0 02
+    adc #$a0                            ; $0d8b  69 a0
+star_irq7_L0D8D
+    adc #$0b                            ; $0d8d  69 0b
+    asl                                 ; $0d8f  0a
+stella_split_a
+    sta vic_sprite7_x                   ; $0d90  8d 0e d0
+    lda star_scroll_x_bits              ; $0d93  ad 02 7f
+    ror                                 ; $0d96  6a
+    sta vic_sprite_x_msb                ; $0d97  8d 10 d0
+    jmp star_boundary                   ; $0d9a  4c 61 23
+star_irq6
+    pha                                 ; $0d9d  48
+    lda #$ca                            ; $0d9e  a9 ca
+    sta vic_sprite7_y                   ; $0da0  8d 0f d0
+    lda #$30                            ; $0da3  a9 30
+    sta screen_a_sprite7_pointer        ; $0da5  8d ff 43
+    sta screen_b_sprite7_pointer        ; $0da8  8d ff 47
+    lda #$e6                            ; $0dab  a9 e6
+    sec                                 ; $0dad  38
+    sbc star_phase_6px                  ; $0dae  ed 05 7f
+    bcs star_irq6_L0DB5                 ; $0db1  b0 02
+    adc #$a0                            ; $0db3  69 a0
+star_irq6_L0DB5
+    adc #$0b                            ; $0db5  69 0b
+    asl                                 ; $0db7  0a
+stella_split_b
+    sta vic_sprite7_x                   ; $0db8  8d 0e d0
+    lda star_scroll_x_bits              ; $0dbb  ad 02 7f
+    ror                                 ; $0dbe  6a
+    sta vic_sprite_x_msb                ; $0dbf  8d 10 d0
+    lda #$82                            ; $0dc2  a9 82
+    sta irq_vector_lo                   ; $0dc4  8d fe ff
+    lda #$d7                            ; $0dc7  a9 d7
+    sta vic_raster                      ; $0dc9  8d 12 d0
+    sta vic_irq_status                  ; $0dcc  8d 19 d0
+    pla                                 ; $0dcf  68
+    rti                                 ; $0dd0  40
+    !byte $00,$00,$07,$31,$32,$34,$35,$aa,$39,$83,$b2,$4a,$a7,$4e,$4f,$52 ; $0dd1
+    !byte $00,$04,$83,$0f,$2f,$a7,$3f,$2e,$aa,$9d,$34,$b2,$37,$2e,$06,$68 ; $0de1
+    !byte $69,$6c,$91,$6f,$33,$19,$36,$39,$19,$00,$3b,$01,$91,$94,$33,$00 ; $0df1
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $0e01
+    !byte $00,$00,$00,$00,$00,$00,$8d,$29,$0c,$4a,$4a,$aa,$bd,$ed,$0f,$8d ; $0e11
+    !byte $16,$0e,$bd,$ea,$0f,$aa,$ad,$28,$0c,$d0,$03,$4c,$40,$0e,$4c,$2d ; $0e21
+    !byte $0f                                                                ; $0e31

@@ -1,0 +1,150 @@
+!zone mondo_veloce
+; COPIA DEGLI SPRITE DEL MONDO, srotolata (solo stock). Stesso risultato del giro riga per riga che stava a $9781-$97c2.
+; X = 2*riga del mondo, Y = 3*riga dello sprite (+$40 per la seconda fila), count+1 = Y finale.
+; Righe del mondo: 0-37 disegnate, le altre vuote; da $100 si ricomincia, e con la fascia bassa (>= $b4) gia' da $54.
+!macro mondo_riga .r {
+        lda $8eef+.r*2,x
+        sta $4e40+.r*3,y
+        lda $8ef0+.r*2,x
+        sta $4e41+.r*3,y
+        lda $8f3b+.r*2,x
+        sta $4ec1+.r*3,y
+        lda $8f3c+.r*2,x
+        sta $4ec2+.r*3,y
+        lda $7502+.r*2,x
+        sta $4f40+.r*3,y
+        lda $7503+.r*2,x
+        sta $4f41+.r*3,y
+        lda $754e+.r*2,x
+        sta $72c1+.r*3,y
+        lda $754f+.r*2,x
+        sta $72c2+.r*3,y
+}
+* = $ee18
+mr_a    !for .r,0,7 { +mondo_riga .r }
+        jmp mr_b
+!if * > $efc8 { !error "mondo a: ", * }
+* = $eb53
+mr_b    !for .r,8,14 { +mondo_riga .r }
+        jmp mr_c
+!if * > $eca8 { !error "mondo b: ", * }
+* = $b6b4
+mr_c    !for .r,15,20 { +mondo_riga .r }
+        !byte $60
+!if * > $b825 { !error "mondo c: ", * }
+!macro vuota_riga .r {
+        sta $4e40+.r*3,y
+        sta $4e41+.r*3,y
+        sta $4ec1+.r*3,y
+        sta $4ec2+.r*3,y
+        sta $4f40+.r*3,y
+        sta $4f41+.r*3,y
+        sta $72c1+.r*3,y
+        sta $72c2+.r*3,y
+}
+* = $b89e
+mv_a    !for .r,0,13 { +vuota_riga .r }
+        jmp mv_b
+!if * > $ba00 { !error "vuote a: ", * }
+* = $8a65
+mv_b    !for .r,14,20 { +vuota_riga .r }
+        !byte $60
+!if * > $8b46 { !error "vuote b: ", * }
+* = $e0ce
+mondo_piano
+        cpx #$4c
+        bcs .vuote
+mondo_valide
+        lda #1
+        cpx #$4c
+        bcs +                           ; (dal giro: una riga oltre il disegno la copia comunque)
+        txa
+        lsr
+        eor #$ff
+        adc #39                         ; (C=0) 38 - riga
++       cmp mv_resto,y
+        bcc +
+        lda mv_resto,y
++       sty .y1+1
+        tay
+        lda mr_lo,y                     ; ci si ferma dopo Y righe
+        sta .p1+1
+        sta .p2+1
+        lda mr_hi,y
+        sta .p1+2
+        sta .p2+2
+        lda mv_tre,y
+        sta .t1+1
+        sty .n1+1
+.y1     ldy #0
+        lda #$60
+.p1     sta $ffff
+        jsr mr_a
+        lda #$bd
+.p2     sta $ffff
+        txa
+        clc
+.n1     adc #0
+        adc .n1+1
+        tax
+        tya
+        clc
+.t1     adc #0
+        tay
+        cpy count+1
+        beq .fine
+.vuote  txa                             ; righe vuote prima di ricominciare dalla cima del mondo
+        cpx #$54
+        bcs +
+        lda $974f
+        cmp #$b4
+        txa
+        bcc +
+        eor #$ff
+        adc #$54                        ; (C=1) $54 - X
+        bcs .meta
++       eor #$ff
+        clc
+        adc #1                          ; $100 - X
+.meta   lsr
+        cmp mv_resto,y
+        beq .giro
+        bcc .giro
+        lda mv_resto,y
+        clc
+.giro   sty .y2+1
+        tay
+        lda mv_lo,y
+        sta .p3+1
+        sta .p4+1
+        lda mv_hi,y
+        sta .p3+2
+        sta .p4+2
+        lda mv_tre,y
+        sta .t2+1
+.y2     ldy #0
+        lda #$60
+.p3     sta $ffff
+        lda #0
+        jsr mv_a
+        lda #$99
+.p4     sta $ffff
+        tya
+        clc
+.t2     adc #0
+        tay
+        ldx #0
+        cpy count+1
+        beq .fine
+        jmp mondo_valide
+.fine   rts
+mv_tre  !for .i,0,21 { !byte .i*3 }
+!macro mr_ind .alto { !for .i,0,21 { !if .i<8 { !byte ((mr_a+.i*48)>>.alto)&255 } else { !if .i<15 { !byte ((mr_b+(.i-8)*48)>>.alto)&255 } else { !byte ((mr_c+(.i-15)*48)>>.alto)&255 } } } }
+!macro mv_ind .alto { !for .i,0,21 { !if .i<14 { !byte ((mv_a+.i*24)>>.alto)&255 } else { !byte ((mv_b+(.i-14)*24)>>.alto)&255 } } }
+mr_lo   +mr_ind 0
+mr_hi   +mr_ind 8
+mv_lo   +mv_ind 0
+mv_hi   +mv_ind 8
+!if * > $e240 { !error "mondo giro: ", * }
+* = $8967
+mv_resto !for .i,0,127 { !byte 21-((.i&63)/3) }

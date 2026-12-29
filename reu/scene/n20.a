@@ -1,0 +1,92 @@
+; Scena N20: aggiornamenti scritti in memoria da $b4ef quando la regia carica il file.
+; Formato: indirizzo (2 byte), quanti byte (1), i byte. Fine: quanti = 0.
+
+!source "config/build.inc"
+
+* = $02e6
+
+    !word $7469
+    !byte 40
+    !byte $de,$63,$bd,$c5,$74,$8d,$e0,$63,$bd,$c8,$74,$8d,$e1,$63,$bd,$cb
+    !byte $74,$8d,$e5,$63,$bd,$ce,$74,$8d,$e6,$63,$bd,$d1,$74,$8d,$a4,$29
+    !byte $8d,$ab,$29,$4c,$70,$63,$14,$0d
+    !word $7492
+    !byte 2
+    !byte $b5,$ae
+    !word $7495
+    !byte 2
+    !byte $ca,$bc
+    !word $7498
+    !byte 2
+    !byte $de,$c7
+    !word $749b
+    !byte 2
+    !byte $d6,$aa
+    !word $749e
+    !byte 2
+    !byte $18,$18
+    !word $74a1
+    !byte 2
+    !byte $d8,$d8
+    !word $74a4
+    !byte 2
+    !byte $fa,$fa
+    !word $74a7
+    !byte 2
+    !byte $58,$58
+    !word $74aa
+    !byte 2
+    !byte $fa,$fa
+    !word $74ad
+    !byte 2
+    !byte $58,$58
+    !word $74b0
+    !byte 2
+    !byte $6a + (SPOST_6A >> 8), $6a + (SPOST_6A >> 8)
+    !word $74b3
+    !byte 2
+    !byte $1a,$64
+    !word $74b6
+    !byte 2
+    !byte $20,$b2
+    !word $74b9
+    !byte 2
+    !byte $18,$18
+    !word $74bc
+    !byte 2
+    !byte $7a,$7a
+    !word $74bf
+    !byte 2
+    !byte $00,$00
+    !word $74c2
+    !byte 2
+    !byte $cc,$cc
+    !word $74c5
+    !byte 2
+    !byte $a4,$74
+    !word $74c8
+    !byte 2
+    !byte $2a,$64
+    !word $74cb
+    !byte 2
+    !byte $1d,$83
+    !word $74ce
+    !byte 2
+    !byte $2b,$c0
+    !word $74d1
+    !byte 2
+    !byte $1d,$2b
+    !word $74e4
+    !byte 28
+    !byte $04,$88,$89,$07,$84,$0b,$86,$85,$87,$06,$84,$6c,$32,$85,$8f,$36
+    !byte $86,$01,$30,$87,$3f,$36,$88,$ee,$2f,$89,$8a,$08
+    !word $75a0
+    !byte 90
+    !byte $06,$20,$21,$23,$24,$91,$95,$79,$93,$7d,$96,$81,$82,$04,$91,$78
+    !byte $33,$93,$88,$2e,$95,$80,$2e,$96,$05,$2e,$06,$54,$00,$57,$c1,$5b
+    !byte $b2,$5f,$b3,$b4,$2c,$00,$2f,$04,$b2,$7a,$30,$b3,$32,$30,$b4,$07
+    !byte $36,$c1,$72,$30,$06,$00,$42,$ae,$45,$25,$ad,$29,$ab,$2d,$ac,$30
+    !byte $00,$04,$ab,$bd,$2e,$ac,$c5,$2e,$ad,$51,$2e,$ae,$6e,$31,$05,$54
+    !byte $00,$57,$58,$5b,$5c,$5f,$60,$63,$00,$00
+    !word $0000    ; fine
+    !byte 0

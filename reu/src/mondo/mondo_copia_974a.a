@@ -1,0 +1,10 @@
+; Copia degli sprite del mondo nascosti dalla fascia ($974a-$978a).
+; Stock: la CPU copia riga per riga. REU: il DMA scrive i blocchi gia' pronti.
+; Le due versioni devono occupare esattamente lo stesso spazio:
+; altre routine leggono e scrivono $974f (ultima riga alta copiata).
+!if TARGET = TARGET_REU {
+    !source "src/mondo/copia_dma_974a.a"
+} else {
+    !source "src/mondo/mondo_copia_974a_stock.a"
+}
+!if * != $978b { !error "copia del mondo: la zona $974a-$978a non torna" }

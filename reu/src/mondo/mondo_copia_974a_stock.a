@@ -1,0 +1,36 @@
+; Versione stock (CPU) di $974a-$978a.
+
+copy
+    cpy #$00                            ; $974a  c0 00
+    bne second                          ; $974c  d0 0d
+firstkey
+    cmp #$00                            ; $974e  c9 00
+    beq ready                           ; $9750  f0 72
+    sta $974f                           ; $9752  8d 4f 97
+    jsr zero3                           ; $9755  20 ab 67
+    jmp $9762                           ; $9758  4c 62 97
+second
+    cmp #$15                            ; $975b  c9 15
+    beq ready                           ; $975d  f0 65
+    sta $975c                           ; $975f  8d 5c 97
+    asl                                 ; $9762  0a
+    tax                                 ; $9763  aa
+    tya                                 ; $9764  98
+    ora #$3f                            ; $9765  09 3f
+    sta count+1                         ; $9767  8d c1 97
+    cpy #$00                            ; $976a  c0 00
+    bne plain                           ; $976c  d0 13
+    cpx #$dc                            ; $976e  e0 dc
+    bcc mask                            ; $9770  90 03
+    jmp wrap                            ; $9772  4c 18 6f
+mask
+    lda $974f                           ; $9775  ad 4f 97
+    bpl plain                           ; $9778  10 07
+    cmp #$b4                            ; $977a  c9 b4
+    bcs plain                           ; $977c  b0 03
+    jsr masked                          ; $977e  20 1a 07
+plain
+    cpx #$4c                            ; $9781  e0 4c
+    bcc valid                           ; $9783  90 06
+    jsr clear                           ; $9785  20 28 07
+    jmp cont                            ; $9788  4c bb 97

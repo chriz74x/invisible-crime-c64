@@ -1,0 +1,373 @@
+!zone rombo
+; ============================================================================================
+; ROMBO A CINQUE LINEE, in alto al centro e dietro ai bob (solo versione REU)
+; Sprite 0 = tratti chiari, sprite 1-3 = tratti scuri affiancati (X 112, 160, 208, allargati), righe 83-103.
+;
+;   riga 272  logo_due    finita la prima meta' del logo, gli sprite 0-3 prendono la quota del rombo
+;   riga 294  rombo_se    finito il logo: X, colori, puntatori. Lo chiama il frame, prima dei lavori lunghi, cosi' il rombo si
+;                         vede anche se finisce tardi (non puo' essere un interrupt: li' il frame riscrive il vettore)
+;   riga 104  rombo_giu   (o 119, rombo_119, se la fascia e' piu' in basso) gli sprite 0-3 tornano allo scroller o al mondo, e la catena delle stelle va avanti
+; Il mondo sopra la fascia si prepara durante il frame: con il rombo acceso le sue scritture (presto_*) si segnano e si fanno
+; a riga 104. L'ottavo sprite (stelle) non c'entra.
+; ============================================================================================
+ROMBO_0  = $7b40                        ; blocchi liberi nel banco video
+ROMBO_1  = $7b80
+ROMBO_2  = $7bc0
+ROMBO_3  = $7cc0
+ROMBO_0B = $6c00                        ; gli stessi quattro per il secondo schermo: ogni immagine dei bob ha le sue linee coi buchi,
+ROMBO_1B = $7fc0                        ; e cambiano insieme ($43f8 e $47f8). Della 1B e 3B servono solo i byte 15-47
+ROMBO_2B = $7b00
+ROMBO_3B = $6300
+ROMBO_Y  = 82
+ROMBO_FINE = 104
+ROMBO_PRIMO = 1754                      ; frame: 35 secondi, poi 25 a tinta come sull'Amiga
+ROMBO_POI   = 1253
+
+* = $a700
+rombo_metti
+        lda #160
+        sta $d000
+        sta $d004
+        lda #112
+        sta $d002
+        lda #208
+        sta $d006
+        lda rombo_chiaro
+        sta $d027
+        lda rombo_scuro
+        sta $d028
+        sta $d029
+        sta $d02a
+        lda #<(ROMBO_0/64)
+        sta $43f8
+        lda #<(ROMBO_0B/64)
+        sta $47f8
+        lda #<(ROMBO_1/64)
+        sta $43f9
+        lda #<(ROMBO_1B/64)
+        sta $47f9
+        lda #<(ROMBO_2/64)
+        sta $43fa
+        lda #<(ROMBO_2B/64)
+        sta $47fa
+        lda #<(ROMBO_3/64)
+        sta $43fb
+        lda #<(ROMBO_3B/64)
+        sta $47fb
+        lda #$8f                        ; dietro ai bob ($d01c e $d01d vanno gia' bene dal logo)
+        sta $d01b
+        lda $d015                       ; il logo puo' averli lasciati spenti
+        ora #$0f
+        sta $d015
+        lda #0
+        sta rombo_att
+        rts
+
+; durante il frame, prima dei lavori lunghi: se il logo e' finito (riga 294) si mette il rombo
+rombo_top
+        jsr luce_passa
+        jsr rombo_se
+        jmp raster_prepare_dispatch
+rombo_se
+        lda rombo_att
+        beq +
+        bit $d011
+        bpl .metti
+        lda $d012
+        cmp #<294
+        bcc +
+.metti  jmp rombo_metti
++       rts
+; da star_first: accende gli sprite; se la riga 294 non e' ancora passata la aspetta
+rombo_d015
+-       jsr rombo_se
+        lda rombo_att
+        bne -
+        lda rombo_su
+        beq +
+        lda #$0f
++       ora L_2321+1
+        sta $d015
+        rts
+
+; il mondo sopra la fascia
+presto_lowy
+        lda lowy+1
+presto_y
+        pha
+        lda rombo_su
+        bne ++
+        pla
+        jmp puty
+++      pla
+        sta presto_yy
+        rts
+presto_go2
+        lda #1
+        bne ++
+presto_base
+        lda #2
+++      ldx rombo_su
+        beq +
+        sta presto_p
+        rts
++       cmp #1
+        beq +
+        jmp baseptr
++       ldx #$3a
+        jmp go2
+presto_mondo
+        lda rombo_su
+        bne +
+        jmp world
++       sta presto_m
+        rts
+
+; via il rombo: gli sprite 0-3 tornano a chi li aspetta
+rombo_via
+        lda #0
+        sta rombo_su
+        lda L_2321+1
+        sta $d015
+        lda presto_m
+        bne .mondo
+        lda #$80
+        sta $d01b
+!for .i,0,3 {
+        lda #LOGO_X+.i*48
+        sta $d000+.i*2
+}
+        lda logo_y
+!for .i,0,3 { sta $d001+.i*2 }
+        rts
+.mondo  dec presto_m
+        txa
+        pha
+        tya
+        pha
+        jsr world
+        lda presto_yy
+        jsr puty
+        lda presto_p
+        cmp #1
+        beq +
+        jsr baseptr
+        jmp ++
++       ldx #$3a
+        ldy #$3c
+        jsr go2
+++      pla
+        tay
+        pla
+        tax
+        rts
+
+; A = riga a cui la catena vuole andare. C = 0: ci vada; C = 1: prima passa da rombo_giu
+rombo_prima
+        pha
+        lda rombo_su
+        beq .no
+        lda $d012
+        cmp #ROMBO_FINE-1
+        bcs .subito                     ; tardi: lo si toglie adesso
+        pla
+        sta rombo_dopo
+        lda #ROMBO_FINE
+        sta $d012
+        lda #<rombo_giu
+        sta $fffe
+        lda #>rombo_giu
+        sta $ffff
+        lda #1                          ; chi chiama lo mette in $d019
+        sec
+        rts
+.subito jsr rombo_via
+.no     pla
+        clc
+        rts
+; dalla stella di riga 99: la prossima e' a riga 119 e la fascia non comincia prima di 126, basta togliere il rombo li'
+rombo_99
+        lda #$30                        ; di nuovo il disegno delle altre stelle, dopo stella_mezzo
+        sta $43ff
+        sta $47ff
+        lda rombo_su
+        beq +
+        lda #<rombo_119
+        sta $fffe
+        lda #>rombo_119
+        bne ++
++       lda #$82
+        sta $fffe
+        lda #$23
+++      sta $ffff
+        lda #$77
+        sta $d012
+        rts
+rombo_119
+        pha
+        jsr rombo_via
+        lda #>star_irq3                 ; la stella cambia solo il byte basso del vettore
+        sta $ffff
+        pla
+        jmp star_irq3
+; frame in ritardo: niente stelle, si va dritti alla fascia
+rombo_fascia
+        lda raster_first_line
+        jmp logo_confine
+rombo_f400
+        lda rombo_su
+        beq +
+        jsr rombo_via
++       jmp L_f400
+
+rombo_giu
+        pha
+        lda #0
+        sta rombo_su
+        lda rombo_dopo
+        jsr logo_confine                ; la fascia
+        lda #1
+        sta $d019
+        cli
+        jsr rombo_via
+        pla
+        rti
+
+; una volta per frame (da logo_prep): il tempo delle tinte
+rombo_tempo
+        lda rombo_lo
+        bne +
+        dec rombo_hi
+        bmi .cambia
++       dec rombo_lo
+        rts
+.cambia lda #<ROMBO_POI
+        sta rombo_lo
+        lda #>ROMBO_POI
+        sta rombo_hi
+        ldx rombo_tinta
+        inx
+        txa
+        and #3
+        sta rombo_tinta
+        tax
+        lda .chiari,x
+        sta rombo_chiaro
+        lda .scuri,x
+        sta rombo_scuro
+        rts
+.chiari !byte $0e,$0d,$0a,0             ; blu, verde, rosso, spento
+.scuri  !byte $06,$05,$02,0
+rombo_chiaro !byte $0e
+rombo_scuro  !byte $06
+rombo_tinta  !byte 0
+rombo_lo     !byte <ROMBO_PRIMO
+rombo_hi     !byte >ROMBO_PRIMO
+rombo_su     !byte 0                    ; 1 = gli sprite 0-3 sono del rombo
+rombo_dopo   !byte 0
+rombo_att    !byte 0                    ; 1 = deve ancora arrivare la riga 294
+presto_m     !byte 0                    ; mondo da preparare a riga 104, e con che quota e puntatori
+presto_yy    !byte 0
+presto_p     !byte 0
+
+; Buchi dove passano i bob: dal motore, appena finita un'immagine e prima di pubblicarla, negli sprite del suo schermo.
+; La REU (banchi 8-15) ha i 48 byte delle linee gia' bucati per ogni forma, onda e passo (strumenti/genera_rombo.py):
+; 16 trasferimenti da 3 byte, che non fanno perdere la riga agli interrupt della fascia. I registri li salva chi chiama.
+; Davanti a ogni disegno c'e' un numero di 2 byte: disegno uguale, numero uguale. Se lo schermo ha gia' quello non si copia.
+rombo_buchi
+        lda rombo_tinta                 ; spento: niente da fare, tranne negli ultimi 16 frame (almeno due immagini)
+        cmp #3
+        bne +
+        lda rombo_hi
+        bne .niente
+        lda rombo_lo
+        cmp #16
+        bcc +
+.niente rts
++       lda z_fase
+        lsr
+        lsr
+        sta .pas+1
+        ldx #60                         ; nessun bob: linee intere
+        ldy bob_modo
+        beq ++
+        ldx bob_sagoma
+        cpy #BMODO_LARGHI
+        beq +
+        ldx #2                          ; 35 banane
+        cpy #BMODO_35
+        beq +
+        ldx #9                          ; 19 banane
++       lda rombo_forma,x
+        clc
+        adc logo_onda
+        tax
+++      txa
+        lsr
+        lsr
+        lsr
+        ora #8
+        sta rombo_banco
+        sta $df06
+        txa
+        asl
+        asl
+        asl
+        asl
+        asl
+.pas    ora #0
+        sta $df05
+        lda z_fase
+        lsr
+        ror
+        ror
+        and #$c0
+        sta $df04
+        lda #<rombo_num
+        sta $df02
+        lda #>rombo_num
+        sta $df03
+        lda #2
+        sta $df07
+        ldy #$91
+        sty $df01
+        lda buffer_work
+        asl
+        tax
+        lda rombo_num
+        cmp rombo_ha,x
+        bne +
+        lda rombo_num+1
+        cmp rombo_ha+1,x
+        beq .gia
++       lda rombo_num
+        sta rombo_ha,x
+        lda rombo_num+1
+        sta rombo_ha+1,x
+        txa
+        ldx #3
+        cmp #0
+        bne +
+        jsr rombo_copia_a
+        jmp .gia
++       jsr rombo_copia_b
+.gia    lda #0
+        sta rombo_banco
+        rts
+rombo_num   !word 0                     ; numero del disegno di adesso
+rombo_ha    !word 0,0                   ; e di quello che c'e' in ognuno dei due schermi: 0 = linee intere, come al caricamento
+rombo_banco !byte 0                     ; banco in uso qui (8-15) per chi interrompe e rimette i registri, 0 fuori
+rombo_forma !byte 0,6,12,18,24,30,36,42,48,54
+; spostata qui dalla $633a: li' adesso c'e' uno sprite
+fillblue
+    beq zerorow
+    lda #$55
+    jsr thirdbyte
+    jmp fill
+zerorow
+    jmp clear
+!if * > $a9cc { !error "rombo: ", * }
+* = $ec90                               ; dopo il pezzo di larghi_reu.a a $eb60
+!source "src/rombo/rombo_posti.inc"
+!if * > $eea8 { !error "rombo, copie: ", * }
+!source "src/rombo/rombo_dati.inc"

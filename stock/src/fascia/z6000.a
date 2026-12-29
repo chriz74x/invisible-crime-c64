@@ -1,0 +1,328 @@
+; fascia: pezzi nella zona $6000-$6fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $625b
+
+newfill
+    sta normalcolor                     ; $625b  8d f9 66
+L_625e
+    ldx #$00                            ; $625e  a2 00
+    stx CRPEND                          ; $6260  8e fe 14
+    ldx #$01                            ; $6263  a2 01
+    stx fillbusy                        ; $6265  8e fa 66
+    stx uniform                         ; $6268  8e fb 66
+    cli                                 ; $626b  58
+    ldx #$27                            ; $626c  a2 27
+    jmp fillloop                        ; $626e  4c 7b 62
+
+* = $627b
+
+fillloop
+    sta $d800,x                         ; $627b  9d 00 d8
+    sta $d828,x                         ; $627e  9d 28 d8
+    sta $d850,x                         ; $6281  9d 50 d8
+    sta $d878,x                         ; $6284  9d 78 d8
+    sta $d8a0,x                         ; $6287  9d a0 d8
+    sta $d8c8,x                         ; $628a  9d c8 d8
+    sta $d8f0,x                         ; $628d  9d f0 d8
+    sta $d918,x                         ; $6290  9d 18 d9
+    sta $d940,x                         ; $6293  9d 40 d9
+    sta $d968,x                         ; $6296  9d 68 d9
+    sta $d990,x                         ; $6299  9d 90 d9
+    sta $d9b8,x                         ; $629c  9d b8 d9
+    sta $d9e0,x                         ; $629f  9d e0 d9
+    sta $da08,x                         ; $62a2  9d 08 da
+    sta $da30,x                         ; $62a5  9d 30 da
+    sta $da58,x                         ; $62a8  9d 58 da
+    sta $da80,x                         ; $62ab  9d 80 da
+    sta $daa8,x                         ; $62ae  9d a8 da
+    sta $dad0,x                         ; $62b1  9d d0 da
+    sta $daf8,x                         ; $62b4  9d f8 da
+    sta $db20,x                         ; $62b7  9d 20 db
+    sta $db48,x                         ; $62ba  9d 48 db
+    sta $db70,x                         ; $62bd  9d 70 db
+    sta $db98,x                         ; $62c0  9d 98 db
+    sta $dbc0,x                         ; $62c3  9d c0 db
+    dex                                 ; $62c6  ca
+    bpl fillloop                        ; $62c7  10 b2
+    ldx #$17                            ; $62c9  a2 17
+filltail
+    sta $dbe8,x                         ; $62cb  9d e8 db
+    dex                                 ; $62ce  ca
+    bpl filltail                        ; $62cf  10 fa
+    sei                                 ; $62d1  78
+    ldx #$00                            ; $62d2  a2 00
+    stx fillbusy                        ; $62d4  8e fa 66
+    rts                                 ; $62d7  60
+    !byte $a5,$a5,$01,$00,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $62d8
+    !byte $00,$00,$00,$00,$00,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $62e8
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $62f8
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $6308
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $6318
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00 ; $6328
+    !byte $00,$00                                                          ; $6338
+
+* = $6600
+
+restore_6600
+    lda valid_66fc                      ; $6600  ad fc 66
+    beq retdone                         ; $6603  f0 30
+    ldx qval                            ; $6605  ae fd 66  (mai eseguito)
+    lda opoffset,x                      ; $6608  bd 82 67  (mai eseguito)
+    tax                                 ; $660b  aa  (mai eseguito)
+    lda #$9d                            ; $660c  a9 9d  (mai eseguito)
+    sta newfill,x                       ; $660e  9d 5b 62  (mai eseguito)
+    sta L_625e,x                        ; $6611  9d 5e 62  (mai eseguito)
+    ldx #$4f                            ; $6614  a2 4f  (mai eseguito)
+    lda uniform                         ; $6616  ad fb 66  (mai eseguito)
+    beq restloop                        ; $6619  f0 0c  (mai eseguito)
+    lda normalcolor                     ; $661b  ad f9 66  (mai eseguito)
+restuniform
+    sta $d800,x                         ; $661e  9d 00 d8  (mai eseguito)
+    dex                                 ; $6621  ca  (mai eseguito)
+    bpl restuniform                     ; $6622  10 fa  (mai eseguito)
+    jmp restored                        ; $6624  4c 30 66  (mai eseguito)
+restloop
+    lda spxm,x                          ; $6627  bd 32 67  (mai eseguito)
+reststore
+    sta $d800,x                         ; $662a  9d 00 d8  (mai eseguito)
+    dex                                 ; $662d  ca  (mai eseguito)
+    bpl restloop                        ; $662e  10 f7  (mai eseguito)
+restored
+    lda #$00                            ; $6630  a9 00  (mai eseguito)
+    sta valid_66fc                      ; $6632  8d fc 66  (mai eseguito)
+retdone
+    lda buffer_ready                    ; $6635  ad 6a b6
+    rts                                 ; $6638  60
+frame_6639
+    lda scroll_fascia_active            ; $6639  ad 58 0c
+    bne active                          ; $663c  d0 06
+    jsr restore_6600                    ; $663e  20 00 66  (mai eseguito)
+    jmp oldframe                        ; $6641  4c 8d 66  (mai eseguito)
+active
+!if TARGET = TARGET_REU {
+    lda logo_y
+} else {
+!if TARGET = TARGET_STOCK {
+    lda logo_y
+} else {
+    lda SPR0Y                           ; $6644  ad 01 d0
+}
+}
+    sta yval                            ; $6647  8d fe 66
+    sec                                 ; $664a  38
+    sbc #$31                            ; $664b  e9 31
+    pha                                 ; $664d  48
+    and #$07                            ; $664e  29 07
+    sta pval                            ; $6650  8d ff 66
+    pla                                 ; $6653  68
+    lsr                                 ; $6654  4a
+    lsr                                 ; $6655  4a
+    lsr                                 ; $6656  4a
+    tax                                 ; $6657  aa
+!if TARGET = TARGET_REU {
+    sta qval                            ; (il ripristino dei colori sotto la fascia non serve piu')
+    jmp oldframe
+changedq
+    !fill $668d-*,$ea
+} else {
+    cmp qval                            ; $6658  cd fd 66
+    bne changedq                        ; $665b  d0 05
+    lda valid_66fc                      ; $665d  ad fc 66
+    bne oldframe                        ; $6660  d0 2b
+changedq
+    txa                                 ; $6662  8a
+    pha                                 ; $6663  48
+    jsr restore_6600                    ; $6664  20 00 66
+    pla                                 ; $6667  68
+    tax                                 ; $6668  aa
+    sta qval                            ; $6669  8d fd 66
+    lda crrowlo,x                       ; $666c  bd 00 67
+    sta $66b0                           ; $666f  8d b0 66
+    sta $66b8                           ; $6672  8d b8 66
+    sta reststore+1                     ; $6675  8d 2b 66
+    sta restuniform+1                   ; $6678  8d 1f 66
+    lda crrowhi,x                       ; $667b  bd 19 67
+    sta $66b1                           ; $667e  8d b1 66
+    sta $66b9                           ; $6681  8d b9 66
+    sta reststore+2                     ; $6684  8d 2c 66
+    sta restuniform+2                   ; $6687  8d 20 66
+    nop                                 ; $668a  ea
+    nop                                 ; $668b  ea
+    nop                                 ; $668c  ea
+}
+oldframe
+!if TARGET = TARGET_REU {
+    jmp stelle_frame                    ; dopo il giro del riflesso il frame e' in ritardo: prima le stelle
+    !fill 6,$ea
+} else {
+!if TARGET = TARGET_STOCK {
+ag_testo
+    jsr logo_testo                      ; maskframe, poi il rombo
+} else {
+    jsr maskframe                       ; $668d  20 00 f7
+}
+    jsr star_top                        ; $6690  20 81 22
+    jmp schedulecheck                   ; $6693  4c 3d f7
+}
+    !byte $ae,$fd,$66,$bd,$82,$67,$aa,$a9,$1c,$9d,$5b,$62,$9d,$5e,$62,$ad ; $6696
+    !byte $fa,$66,$8d,$fb,$66,$a2,$4f,$a9,$00,$bd,$00,$d8,$9d,$32,$67,$a9 ; $66a6
+    !byte $00,$9d,$00,$d8,$ca,$10,$f2,$a9,$01,$8d,$fc,$66,$60 ; $66b6
+starselection
+    lda raster_first_line               ; $66c3  ad 00 0e
+    cmp #$5c                            ; $66c6  c9 5c
+    bcc count2                          ; $66c8  90 14
+    cmp #$80                            ; $66ca  c9 80
+    bcc count3                          ; $66cc  90 14
+    cmp #$9c                            ; $66ce  c9 9c
+    bcc count4                          ; $66d0  90 14
+    cmp #$b0                            ; $66d2  c9 b0
+    bcc count5                          ; $66d4  90 14
+    cmp #$cc                            ; $66d6  c9 cc
+    bcc count6                          ; $66d8  90 14
+    lda #$07                            ; $66da  a9 07  (mai eseguito)
+    bne countmin                        ; $66dc  d0 12  (mai eseguito)
+count2
+    lda #$02                            ; $66de  a9 02  (mai eseguito)
+    bne countmin                        ; $66e0  d0 0e  (mai eseguito)
+count3
+    lda #$03                            ; $66e2  a9 03
+    bne countmin                        ; $66e4  d0 0a
+count4
+    lda #$04                            ; $66e6  a9 04
+    bne countmin                        ; $66e8  d0 06
+count5
+    lda #$05                            ; $66ea  a9 05
+    bne countmin                        ; $66ec  d0 02
+count6
+    lda #$06                            ; $66ee  a9 06
+countmin
+    cmp $8da6,x                         ; $66f0  dd a6 8d
+    bcc countdone                       ; $66f3  90 03
+    lda $8da6,x                         ; $66f5  bd a6 8d
+countdone
+    rts                                 ; $66f8  60
+    !byte $09,$00,$00,$00,$ff,$00,$00,$00,$28,$50,$78,$a0,$c8,$f0,$18,$40 ; $66f9
+    !byte $68,$90,$b8,$e0,$08,$30,$58,$80,$a8,$d0,$f8,$20,$48,$70,$98,$c0 ; $6709
+    !byte $d8,$d8,$d8,$d8,$d8,$d8,$d8,$d9,$d9,$d9,$d9,$d9,$d9,$da,$da,$da ; $6719
+    !byte $da,$da,$da,$da,$db,$db,$db,$db,$db,$7f,$00,$00,$00,$00,$00,$7f ; $6729
+    !byte $7f,$d7,$b0,$b0,$b0,$b0,$c6,$d7,$d7,$18,$00,$48,$00,$a8,$00,$78 ; $6739
+    !byte $00,$d8,$00,$08,$00,$38,$14,$17,$16,$15,$14,$1b,$14,$14,$18,$17 ; $6749
+    !byte $16,$15,$14,$1b,$1a,$19,$27,$27,$27,$27,$27,$4f,$4f,$4f,$ff,$ff ; $6759
+    !byte $ff,$00,$00,$00,$ff,$ff,$ff,$28,$00,$00,$00,$01,$01,$01,$01,$00 ; $6769
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$20,$23,$26,$29,$2c,$2f,$32 ; $6779
+    !byte $35,$38,$3b,$3e,$41,$44,$47,$4a,$4d,$50,$53,$56,$59,$5c,$5f,$62 ; $6789
+    !byte $65,$68                                                          ; $6799
+
+* = $6a00 + SPOST_6A
+
+zbotrc
+    ldx #$0a                            ; $6a00  a2 0a
+dl37
+    dex                                 ; $6a02  ca
+    bne dl37                            ; $6a03  d0 fd
+    bit $02                             ; $6a05  24 02
+    ldx #$06                            ; $6a07  a2 06
+    stx vic_background_color            ; $6a09  8e 21 d0
+
+* = $6e1c + SPOST_6A
+
+initstate
+    sta head,x                          ; $6e1c  9d 00 65
+    dex                                 ; $6e1f  ca
+    bpl initstate                       ; $6e20  10 fa
+    lda #$ff                            ; $6e22  a9 ff
+    sta lastbuf                         ; $6e24  8d 01 65
+    sta laststart0                      ; $6e27  8d 29 65
+    sta laststart1                      ; $6e2a  8d 2a 65
+    sta $6567                           ; $6e2d  8d 67 65
+!if TARGET = TARGET_REU {
+    lda $01                             ; $6e30  a5 01
+    pha                                 ; $6e32  48
+} else {
+    jsr fascia_nero                     ; d64: schermo spento durante initram (vedi logo_d64.a)
+}
+    lda #$34                            ; $6e33  a9 34
+    sta $01                             ; $6e35  85 01
+    lda #$00                            ; $6e37  a9 00
+    ldx #$00                            ; $6e39  a2 00
+initram
+    sta SPR0X,x                         ; $6e3b  9d 00 d0
+    sta l0,x                            ; $6e3e  9d 00 d1
+    sta $d200,x                         ; $6e41  9d 00 d2
+    sta $d300,x                         ; $6e44  9d 00 d3
+    lda #$68                            ; $6e47  a9 68
+    sta $d400,x                         ; $6e49  9d 00 d4
+    sta $d500,x                         ; $6e4c  9d 00 d5
+    sta $d600,x                         ; $6e4f  9d 00 d6
+    sta $d700,x                         ; $6e52  9d 00 d7
+    lda #$00                            ; $6e55  a9 00
+    sta $d800,x                         ; $6e57  9d 00 d8
+    sta $d900,x                         ; $6e5a  9d 00 d9
+    sta $da00,x                         ; $6e5d  9d 00 da
+    sta $db00,x                         ; $6e60  9d 00 db
+    sta $dc00,x                         ; $6e63  9d 00 dc
+    sta $dd00,x                         ; $6e66  9d 00 dd
+    bit gpart2                          ; $6e69  2c 00 e8
+    bit L_e900                          ; $6e6c  2c 00 e9
+    bit L_f000                          ; $6e6f  2c 00 f0
+    bit L_f0ff+1                        ; $6e72  2c 00 f1
+!if TARGET = TARGET_STOCK {
+    ; conserva il codice a $f800. Stessi 10 cicli, riscrive
+    ; i due zeri precedenti nella RAM sotto I/O con $01=$34.
+    sta $dc00,x
+    sta $dd00,x
+} else {
+    sta $f800,x
+    sta $f900,x
+}
+    inx                                 ; $6e7b  e8
+    bne initram                         ; $6e7c  d0 bd
+    ldx #$07                            ; $6e7e  a2 07
+initptr
+    txa                                 ; $6e80  8a
+    clc                                 ; $6e81  18
+    adc #$e0                            ; $6e82  69 e0
+    jsr L_8d02                          ; $6e84  20 02 8d
+    dex                                 ; $6e87  ca
+    bpl initptr                         ; $6e88  10 f6
+    jsr initbars                        ; $6e8a  20 b0 6e
+    pla                                 ; $6e8d  68
+    sta $01                             ; $6e8e  85 01
+    jmp calibrate                       ; $6e90  4c 80 f7
+    !byte $8e,$24,$65,$ac,$00,$65,$bd,$00,$75,$99,$30,$65,$c8,$c0,$15,$90 ; $6e93
+    !byte $02,$a0,$00,$8c,$00,$65,$ae,$24,$65,$bd,$a0,$06,$60 ; $6ea3
+initbars
+    ldx #$06                            ; $6eb0  a2 06
+ibslot
+    ldy #$02                            ; $6eb2  a0 02
+    lda #$55                            ; $6eb4  a9 55
+ib1
+!if TARGET = TARGET_STOCK { sta $dc03,y } else { sta $f803,y }
+ib2
+    sta $dc03,y                         ; $6eb9  99 03 dc
+ib3
+!if TARGET = TARGET_STOCK { sta $dc39,y } else { sta $f839,y }
+ib4
+    sta $dc39,y                         ; $6ebf  99 39 dc
+    dey                                 ; $6ec2  88
+    bpl ib1                             ; $6ec3  10 f1
+    clc                                 ; $6ec5  18
+    lda ib1+1                           ; $6ec6  ad b7 6e
+    adc #$40                            ; $6ec9  69 40
+    sta ib1+1                           ; $6ecb  8d b7 6e
+    sta ib2+1                           ; $6ece  8d ba 6e
+    clc                                 ; $6ed1  18
+    lda ib3+1                           ; $6ed2  ad bd 6e
+    adc #$40                            ; $6ed5  69 40
+    sta ib3+1                           ; $6ed7  8d bd 6e
+    sta ib4+1                           ; $6eda  8d c0 6e
+    bcc ibnocarry                       ; $6edd  90 0c
+    inc ib1+2                           ; $6edf  ee b8 6e
+    inc ib2+2                           ; $6ee2  ee bb 6e
+    inc ib3+2                           ; $6ee5  ee be 6e
+    inc ib4+2                           ; $6ee8  ee c1 6e
+ibnocarry
+    dex                                 ; $6eeb  ca
+    bpl ibslot                          ; $6eec  10 c4
+    rts                                 ; $6eee  60

@@ -1,0 +1,31 @@
+; Scena A05: aggiornamenti scritti in memoria da $b4ef quando la regia carica il file.
+; Formato: indirizzo (2 byte), quanti byte (1), i byte. Fine: quanti = 0.
+
+* = $02e6
+
+    !word $2bb5
+    !byte 39
+    !byte $31,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$32,$00,$00,$00,$00,$00,$00
+    !byte $3c,$00,$00,$3d,$1d,$00,$1f
+    !word $2dce
+    !byte 203
+    !byte $ff,$fe,$be,$be,$ba,$be,$be,$fe,$ff,$bf,$bf,$b0,$bc,$bc,$fc,$fc
+    !byte $ff,$bf,$bf,$bf,$bf,$bf,$ff,$ff,$ff,$bf,$be,$be,$be,$be,$fe,$fe
+    !byte $ff,$be,$be,$be,$be,$be,$fe,$fe,$fe,$ff,$ff,$ff,$ff,$ff,$ff,$bf
+    !byte $fe,$ff,$ff,$ff,$ff,$ff,$bf,$bf,$fe,$fe,$fe,$ff,$ff,$bf,$bf,$bf
+    !byte $fe,$fe,$fe,$fe,$ff,$ff,$ff,$ff,$fe,$fe,$fe,$fe,$fe,$ff,$ff,$ff
+    !byte $fe,$fe,$fe,$fe,$fe,$fe,$ff,$ff,$fe,$fe,$fe,$fe,$fe,$fe,$fe,$fe
+    !byte $fe,$fe,$fe,$fe,$fa,$fa,$fe,$fe,$fe,$fe,$fe,$fa,$fa,$fa,$fe,$fe
+    !byte $fe,$fe,$fa,$fe,$fe,$fe,$ff,$ff,$fe,$fe,$fa,$fa,$fa,$fa,$ba,$be
+    !byte $05,$00,$00,$00,$00,$00,$0d,$00,$00,$00,$00,$00,$0f,$00,$27,$00
+    !byte $00,$00,$00,$00,$00,$00,$00,$00,$00,$36,$00,$00,$37,$48,$00,$00
+    !byte $49,$00,$00,$00,$00,$00,$4e,$00,$00,$00,$00,$00,$00,$00,$00,$00
+    !byte $00,$00,$00,$00,$54,$58,$00,$00,$00,$00,$5a,$00,$5b,$01,$6a,$00
+    !byte $05,$03,$02,$07,$77,$0b,$0a,$0f,$0e,$00,$00
+    !word $2fdb
+    !byte 28
+    !byte $fe,$fe,$fa,$fa,$fa,$ba,$ba,$be,$fe,$fe,$fa,$fa,$ba,$ba,$ba,$be
+    !byte $fe,$fe,$fa,$ba,$ba,$ba,$be,$be,$fe,$fe,$be,$ba
+    !word $0000    ; fine
+    !byte 0

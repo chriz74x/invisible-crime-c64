@@ -1,0 +1,7 @@
+; tabelle: pezzi nella zona $1000-$1fff.
+; Smontato dalla Y82M2: le etichette L_xxxx sono ancora senza nome.
+
+* = $10f6
+    !binary "dati/grezzi/img_10f6_14ce.bin",170,0
+* = $13e0
+    !binary "dati/grezzi/img_10f6_14ce.bin",239,746

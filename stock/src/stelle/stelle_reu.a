@@ -1,0 +1,165 @@
+!zone stelle_reu
+; ============================================================================================
+; STELLE PRIMA DI TUTTO (solo versione REU)
+; Dopo il giro del riflesso il frame parte una quarantina di righe piu' tardi. Nell'ordine di prima (fascia, mondo, stelle) le stelle
+; arrivavano fuori tempo: qui si preparano subito, e la fascia e il mondo si calcolano a interrupt aperti.
+; La stella di riga 71 passa da stella_prima, che va bene anche con la RAM sotto l'I/O; le altre si armano alla fine.
+; ============================================================================================
+MUSICA_DOPO = 178                       ; prima riga della fascia
+* = $3700
+stelle_frame
+        lda logo_ora
+        bne .dopo
+        jsr maskframe                   ; frame senza riflesso: l'ordine di sempre
+        jsr star_top
+        jmp schedulecheck
+
+.dopo   lda logo_d018                   ; il giro e' gia' passato: lo schermo nuovo si mette qui
+        sta $d018
+        jsr rombo_se
+        lda #$60                        ; quello che le stelle leggevano dal mondo
+        sta $d010
+        lda #$80
+        sta L_2321+1
+        lda scroll_y_top                ; prima riga della fascia, come in raster_select_phase e firstpart
+        cmp #$cf
+        bcc +
+        sbc #$1d
+        bcs ++
++       and #7
+        tax
+        lda scroll_y_top
+        sec
+        sbc $0d42,x
+++      sta raster_first_line
+        jsr star_conti
+-       bit $d011                       ; gli sprite del riflesso arrivano a riga 294: fino a li' li nasconde la maschera
+        bpl +
+        lda $d012
+        cmp #<295
+        bcc -
++
+        lda rombo_su                    ; (il rombo ha gia' messo la sua priorita')
+        bne +
+        lda $d01b
+        and #$80
+        sta $d01b
++       lda #0                          ; nella fascia si deve vedere lo sfondo
+        sta $7fff
+        lda #0
+        sta stella_fatta
+        lda #<stella_prima
+        sta $fffe
+        lda #>stella_prima
+        sta $ffff
+        lda #1
+        sta $d019
+        cli
+        jsr maskframe
+        jsr raster_prepare_dispatch     ; il mondo
+        lda rombo_su
+        beq +
+        lda #$0f
++       ora L_2321+1
+        sta $d015
+        sei
+        lda stella_fatta
+        bne .fatta
+        lda #$5f                        ; siamo prima di riga 71: tutto regolare
+        sta $fffe
+        lda #$19
+        sta $ffff
+        jmp .fine
+.fatta  lda $d012
+        ldx star_upper_event_limit
+        cpx #3
+        bcc .confine
+        bne .quattro
+        cmp #81                         ; tre stelle sopra la fascia
+        bcs .tardi
+        lda #$d7
+        ldx #$bf
+        ldy #$53
+        bne .arma
+.quattro
+        cmp #97
+        bcs .cinque
+        lda #$b6
+        ldx #$19
+        ldy #$63
+        bne .arma
+.cinque cmp #117
+        bcs .tardi
+        lda rombo_su                    ; come rombo_99
+        beq +
+        lda #<rombo_119
+        ldx #>rombo_119
+        bne ++
++       lda #<star_irq3
+        ldx #>star_irq3
+++      ldy #$77
+.arma   sta $fffe
+        stx $ffff
+        sty $d012
+        lda #1
+        sta $d019
+        jmp .fine
+.confine
+        cmp #ROMBO_FINE-4
+        bcs .tardi
+        lda star_raster_boundary
+        jsr logo_confine
+        lda #1
+        sta $d019
+        jmp .fine
+; Se dopo la fascia c'e' posto la musica si suona li' (fascia_fine): prima serve tempo all'immagine, che
+; altrimenti finiva un frame dopo. Con la fascia piu' in basso finirebbe addosso al riflesso.
+.fine   lda raster_first_line
+        cmp #MUSICA_DOPO
+        bcc +
+        jmp L_f778
++       cli
+        rts
+.tardi  lda $d012
+        jmp sched_tardi
+
+stella_prima                            ; riga 71: X della seconda stella (come $195f), senza armare la prossima
+        pha
+        lda $01
+        pha
+        lda #$35
+        sta $01
+        lda #$e8
+        sec
+        sbc star_phase_4px
+        bcs +
+        adc #$a0
++       adc #$0b
+        asl
+        sta $d00e
+        lda star_scroll_x_bits
+        ror
+        sta $d010
+        lda #1
+        sta $d019
+        sta stella_fatta
+        pla
+        sta $01
+        pla
+        rti
+stella_fatta !byte 0
+
+fascia_fine                             ; stelle e riga del logo sono gia' armate: qui un ritardo non fa danni
+        lda zm_done
+        bne +
+        inc zm_done
+        cli
+        jsr zm_call
++       jmp L_0926
+
+stelle_d010                             ; dal mondo: il bit 7 e' gia' della stella
+        ldx logo_ora
+        bne +
+        sta $d010
++       rts
+!if * > $3a00 { !error "stelle: ", * }
