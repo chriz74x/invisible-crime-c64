@@ -1,6 +1,6 @@
 # Invisible Crime — from Amiga to Commodore 64
 
-A PAL C64 conversion of the *Invisible Crime* import intro (International Karate +, 1988): waves of 19 or 35 balls, faces and bananas, an hires scroller moving between two blue lines, a moving globe, a diamond of light, a starfield and a lit logo.
+A PAL C64 conversion of the *Invisible Crime* import intro (International Karate +, 1988): waves of 19 or 35 balls, faces and bananas, a hires scroller moving between two blue lines, a moving globe, a diamond of light, a starfield and a lit logo.
 
 ## Releases
 
@@ -48,14 +48,14 @@ Distinct files by content: identical copies are counted once.
 | Glyph, masked-sprite and hybrid layouts (study) | Discarded |
 | Character renderer with opacity masks | Approved |
 | Single generic renderer | Discarded |
-| Reuse of identical object groups (TEST_C/D) | Discarded |
-| STRIP, FLAT, WIDE, LOCAL35, BANANA, MIO paths | Approved, later replaced |
-| FLAT STATIC 50 fps path | Discarded |
-| SPARSE morph optimisation | Approved, later replaced |
-| Arsenic-style persistent field | Discarded |
-| Code generators 01 and 02 | Discarded |
-| Column shift, one new column (cammina) | Approved |
-| Ball strips kept in RAM (libera) | Approved |
+| Reuse of identical object groups | Discarded |
+| Specialised renderers with a dispatcher | Approved, later replaced |
+| Separate renderer for the flat rows only | Discarded |
+| Early optimisation of the shape changes | Approved, later replaced |
+| Persistent character field (Arsenic style) | Discarded |
+| Generated drawing code (two attempts) | Discarded |
+| Shift the columns and draw only the new one | Approved |
+| Ball strips kept in RAM | Approved |
 | Mirrored rows and pairs for 35 objects | Approved |
 | Next shape prepared in the free character set | Approved |
 | Ball/banana morphing, stock | Discarded |
@@ -93,7 +93,7 @@ Distinct files by content: identical copies are counted once.
 | Fixed globe without conflict handling | Discarded |
 | Globe switched off near the band | Discarded |
 | Fixed globe, no cut | Discarded |
-| Hires over multicolour sprites, cut T…T+18 | Approved |
+| Hires over multicolour sprites, cut where they meet the band | Approved |
 | Unrolled CPU copy (stock) | Approved |
 | DMA copy (REU) | Approved |
 
