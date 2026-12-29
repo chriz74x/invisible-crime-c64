@@ -1,6 +1,6 @@
 # Invisible Crime — from Amiga to Commodore 64
 
-A PAL C64 conversion of the *Invisible Crime* import intro (International Karate +, 1988): waves of 19 or 35 balls, faces and bananas, a 50 Hz hires scroller moving between two blue lines, a moving globe, a diamond of light, a starfield and a lit logo.
+A PAL C64 conversion of the *Invisible Crime* import intro (International Karate +, 1988): waves of 19 or 35 balls, faces and bananas, an hires scroller moving between two blue lines, a moving globe, a diamond of light, a starfield and a lit logo.
 
 ## Releases
 
