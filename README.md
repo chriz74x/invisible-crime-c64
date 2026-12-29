@@ -2,6 +2,8 @@
 
 A PAL C64 conversion of the *Invisible Crime* import intro (International Karate +, 1988): waves of 19 or 35 balls, faces and bananas, a hires scroller moving between two blue lines, a moving globe, a diamond of light, a starfield and a lit logo.
 
+![Invisible Crime running on the C64](screenshot.png)
+
 ## Releases
 
 Both editions were released on 29 December 2026 by @chrzx74 (X).
@@ -83,7 +85,7 @@ Distinct files by content: identical copies are counted once.
 | Blue line from sprites (3 of 8 phases) | Approved |
 | Blue line in the side border | Discarded |
 | Music at the start of the frame interrupt | Discarded |
-| Interruptible music after the band | Approved |
+| Music played after the band, can be interrupted by the raster effects | Approved |
 
 ### Globe
 | Trial | Result |
