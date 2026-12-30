@@ -1,0 +1,48 @@
+[hidden]{display:none!important}
+.shell{max-width:1180px;padding:0 clamp(16px,4vw,48px);margin:auto}
+.topbar,footer,.links,.buttons{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.topbar{padding:24px 0;border-bottom:1px solid var(--line);font:600 14px var(--mono)}
+.topbar a,.links a{text-decoration:none}
+header{padding:48px 0 36px}
+header p{max-width:70ch;margin:16px 0}
+header>a{font:14px var(--mono)}
+h1{font-size:clamp(34px,6.6vw,78px);margin:12px 0 22px}
+.columns{display:grid;grid-template-columns:244px minmax(0,1fr);gap:clamp(28px,5vw,76px);align-items:start}
+.filters{display:grid;gap:16px;position:sticky;top:24px;background:var(--panel);padding:18px;border:1px solid var(--line);border-radius:8px}
+label,output{color:var(--muted);font:13px/1.5 var(--mono);min-width:0}
+input,select{margin-top:5px;width:100%;min-width:0;display:block;padding:10px 8px;border:1px solid #485668;border-radius:4px;color:var(--paper);background:var(--base);font:15px system-ui}
+button{min-height:38px}output{color:var(--mint)}
+.notes p{font-size:15px;color:var(--muted);margin:0 0 12px}
+.day{padding:0 0 36px 26px;border-left:1px solid #435564;scroll-margin-top:24px}
+.day:first-of-type{margin-top:34px}
+h2{margin:0;position:relative;font-size:30px}
+h2:before{content:"";position:absolute;left:-32px;top:10px;width:11px;height:11px;background:var(--mint);border-radius:50%;box-shadow:0 0 0 5px var(--base)}
+h3{margin:23px 0 10px;font:600 14px/1.4 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--mint)}
+details{margin:5px 0;border:1px solid var(--line);border-radius:5px;background:var(--panel);padding:0;overflow-wrap:anywhere;scroll-margin:20px}
+details[open],details:target{border-color:var(--mint)}
+summary,details[open] summary{margin:0;display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:12px;padding:15px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:before{content:"+";font:18px var(--mono);color:var(--mint)}
+details[open] summary:before{content:"−"}
+summary strong{font:600 16px/1.4 system-ui}
+summary span{font:12px/1.45 var(--mono);color:var(--muted)}
+summary:hover strong{color:var(--mint)}
+summary[data-kind="Released"] span{color:var(--mint)}
+summary[data-kind="Abandoned"] span{color:var(--amber)}
+.copy{padding:0 18px 18px 41px}
+.copy code,.copy .base,.links{font:13px/1.5 var(--mono);color:var(--muted);white-space:normal}
+.copy .base{margin:5px 0;color:var(--amber)}
+.copy p{margin:8px 0 16px}
+.copy img{display:block;width:384px;max-width:100%;height:auto;margin:16px auto;image-rendering:pixelated}
+.links a:last-child{color:var(--muted)}
+footer{margin:28px 0 0;padding:24px 0 52px;border-top:1px solid var(--line)}
+@media(max-width:850px),(max-height:520px){
+.columns{display:block}.filters{position:static;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:20px;gap:12px}input,select{font-size:16px}.buttons{justify-content:start}output{align-self:center}
+}
+@media(max-width:600px){
+header{padding:26px 0}.topbar{font-size:12px}.day{padding-left:15px}h2:before{left:-21px}
+summary,details[open] summary{grid-template-columns:14px minmax(0,1fr);gap:4px 8px;padding:11px}
+summary span{grid-column:2}.copy{padding:0 12px 14px}.filters{padding:12px}.buttons{grid-column:1/-1}output{grid-column:1/-1}
+}
+.copy .single{padding:0;border:0;margin:16px 0}
+.copy .single img{margin:0 auto;width:auto;max-height:min(65vh,272px);cursor:zoom-in}
