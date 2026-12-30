@@ -1,5 +1,7 @@
 # Invisible Crime — from Amiga to Commodore 64
 
+**[Invisible Crime — The Making Of](https://chriz74x.github.io/invisible-crime-c64/)** · Explore the conversion in 28 chapters, with side-by-side comparisons, interactive tools and a timeline of 415 builds and studies.
+
 A PAL C64 conversion of the *Invisible Crime* import intro (International Karate +, 1988): waves of 19 or 35 balls, faces and bananas, a hires scroller moving between two blue lines, a moving globe, a diamond of light, a starfield and a lit logo.
 
 ![Invisible Crime running on the C64](screenshot.png)
