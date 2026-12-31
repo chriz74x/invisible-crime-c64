@@ -16,11 +16,24 @@ def riga(w, pieno):
 def blocchi():
     b = [bytearray(64) for _ in range(4)]
     def punto(k, x, y): b[k][y * 3 + (x >> 3)] |= 128 >> (x & 7)
-    for y, w in LINEE:
-        for d in riga(w, round(w * .45)):
-            for x in (36 + d, 35 - d): punto(1 + x // 24, x % 24, y)
-        for d in riga(round(w * .33), round(w * .18)):
-            for x in (36 + d, 35 - d): punto(0, x - 24, y)
+    # Le due matrici multicolor della stock occupano X 136..231.
+    # Mantieni gli sprite hires e il mascheramento REU, due bit per punto stock.
+    import re
+    with open(os.path.join(ROOT, 'dati/rombo_stock.inc')) as f:
+        stock = bytes(int(v,16) for v in re.findall(r'[$]([0-9a-fA-F]{2})', f.read()))
+    assert len(stock) == 128
+    for y in range(21):
+        for x in range(24):
+            c = stock[(x//12)*64+y*3+(x%12)//4] >> (6-2*(x%4)) & 3
+            if not c: continue
+            assert c in (2,3)
+            for q in (12+2*x,13+2*x):
+                if c == 3:
+                    assert 24 <= q < 48
+                    punto(0,q-24,y)
+                else:
+                    punto(1+q//24,q%24,y)
+    assert all(not v or (k,i//3*3) in POSTI for k,sp in enumerate(b) for i,v in enumerate(sp))
     return b
 
 # --- buchi: le linee senza i punti coperti dai bob, 48 byte per forma, onda e passo (rombo_buchi li copia in quest'ordine)

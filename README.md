@@ -15,6 +15,14 @@ Both editions were released on 29 December 2026 by @chrzx74 (X).
 | Stock | C64 PAL + 1541 | `x64sc -pal -autostart releases/stock/IC_STOCK.d64` |
 | REU | C64 PAL + 16 MB REU | `x64sc -reu -reusize 16384 -reuimage releases/reu/IC_REU.reu -autostart releases/reu/IC_REU.prg` |
 
+### REU update — 31 December 2026
+
+Reduced the size of the diamond-shaped raster effect from 144 to 96 pixels, matching the stock C64 version and bringing its proportions closer to the original Amiga demo.
+
+The REU version retains pixel-accurate masking behind the BOBs.
+
+All other effects remain unchanged.
+
 ## Source
 
 `stock/` and `reu/` hold the complete source of each release. To build (requires ACME, Python 3 with `py65`, and `c1541` from VICE):
