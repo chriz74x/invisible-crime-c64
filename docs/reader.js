@@ -7,7 +7,7 @@ function make(parent,tag,text=''){
 function pairPlayer(id,clip){
  const el=document.getElementById(id),bar=make(el,'div');bar.className='bar';
  const n=clip.pair[0].pics.length;
- let pos=clip.focus,timer=0,base,then,detail=false,speed=0,ready=false;
+ let pos=clip.focus,timer=0,base,then,detail=!!clip.startDetail,speed=0,ready=false;
  const speeds=[1,.5,.25,.1],labels=['1×','½×','¼×','⅒×'];
  function button(text,action,hint){
   const b=make(bar,'button',text);b.onclick=action;b.title=hint||text;return b
@@ -32,7 +32,7 @@ function pairPlayer(id,clip){
  const slow=button('Speed 1×',()=>{speed=(speed+1)%4;slow.textContent='Speed '+labels[speed];reset()},'Cycle playback speed');
  const slider=make(bar,'input');slider.type='range';slider.min=0;slider.max=n-1;slider.setAttribute('aria-label','Relative frame');slider.oninput=()=>jump(+slider.value);
  const counter=make(bar,'output');
- const crop=button('Detail',()=>{detail=!detail;crop.textContent=detail?'Full picture':'Detail';draw()});
+ const crop=button(detail?'Full picture':'Detail',()=>{detail=!detail;crop.textContent=detail?'Full picture':'Detail';draw()});
  const enlarge=trigger=>openView(trigger,boards.map(b=>b.canvas),bar);
  const zoom=button('Zoom',()=>enlarge(boards[0].canvas),'Enlarge comparison');
  zoom.className='enlarge';
